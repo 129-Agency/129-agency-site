@@ -1,7 +1,9 @@
 // POST /api/onboarding-start   (public — lien générique /onboarding, ou lien prérempli ?k=)
 //
-// 1. Identifie le client : jeton ?k= si présent, sinon email -> Contact -> Compte.
-//    Email inconnu : la campagne est créée sans Compte, marquée « à vérifier ».
+// 1. Identifie le client : jeton ?k= si présent, sinon email -> Contact -> Compte, sinon domaine.
+//    Client non reconnu (04/12/2026) : Compte retrouvé par le nom de société déclaré, ou créé ;
+//    Contact créé ou complété ; artiste principal ajouté aux Artistes suivis (api/_crm.js).
+//    Si l'écriture CRM échoue, la campagne est quand même créée, sans Compte, marquée « à vérifier ».
 // 2. Crée le dossier Drive de la campagne (si Google est configuré) : un seul dossier à plat,
 //    directement dans le dossier racine, nommé « AAAA-MM-JJ - Artiste - Titre » (date de Paris).
 //    Ni dossier client, ni sous-dossiers : tous les fichiers y vont ensemble (décision du 16/11/2026).
@@ -12,6 +14,7 @@
 import { T, F, FN, find, create, update, q, slugify } from './_airtable.js';
 import { ensureFolder, rootFolderId, startResumable, putChunk, driveConfigured } from './_google.js';
 import { identify, signUpload, readJson, clean, cleanUrl, spotifyIdFrom, artworkUrlFrom, igPostUrl } from './_onboarding.js';
+import { ensureCompte, ensureContact, followArtist } from './_crm.js';
 
 const RELEASE_TYPES = ['Single', 'EP', 'Album', 'Compilation'];
 const GENRES = ['afro_house', 'afrobeat', 'dance', 'deep_house', 'downtempo', 'house', 'indie_dance',
@@ -51,8 +54,8 @@ export default async function handler(req, res) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(idEmail)) errors.push('Your email');
 
     // Client reconnu (email dans les Contacts, ou lien ?k=) : nom et société viennent d'Airtable.
-    const { compte, contact, via } = errors.length ? { compte: null, contact: null, via: null } : await identify({ k: b.k, email: idEmail });
-    const cf = compte?.fields || {};
+    let { compte, contact, via } = errors.length ? { compte: null, contact: null, via: null } : await identify({ k: b.k, email: idEmail });
+    let cf = compte?.fields || {};
     const idName = clean(who.name, 120) || clean(contact?.fields?.[F.contact.name], 120);
     const idCompany = clean(who.company, 160) || clean(cf[F.compte.name], 160);
     if ((!compte || !contact) && !idName) errors.push('Your name');
@@ -91,6 +94,22 @@ export default async function handler(req, res) {
       }
     }
     if (errors.length) return res.status(400).json({ error: 'Missing or invalid: ' + errors.join(', ') + '.' });
+
+    // --- Client non reconnu : Compte retrouvé par le nom déclaré, ou créé -----------
+    let crmNote = '';
+    let compteCreated = false;
+    if (!compte) {
+      try {
+        const r = await ensureCompte({ company: idCompany, email: idEmail, artist, currency });
+        compte = r.compte; cf = compte.fields || {}; via = r.via; compteCreated = r.created;
+        crmNote = r.created
+          ? `ℹ Nouveau compte créé automatiquement (email non reconnu) : « ${clean(cf[F.compte.name], 160)} ». Vérifier type de compte, source, apporté par et fee avant de lancer.`
+          : `ℹ Rattaché au compte existant « ${clean(cf[F.compte.name], 160)} » d'après la société déclarée (email non reconnu) : vérifier que la personne fait partie de ce compte.`;
+      } catch (e) {
+        console.error('[onboarding-start] compte', e.message);
+        crmNote = `⚠ Compte non créé automatiquement (${clean(e.message, 300)}).`;
+      }
+    }
 
     // --- Identité déclarée ---------------------------------------------------------
     const declared = `${idName} — ${idEmail} — ${idCompany}`;
@@ -147,6 +166,7 @@ export default async function handler(req, res) {
     const actions = (Array.isArray(c.parallelActions) ? c.parallelActions : []).filter(a => ACTIONS.includes(a));
     const today = new Date().toISOString().slice(0, 10);
     const warn = compte ? '' : '⚠ Client non reconnu (email absent des Contacts) : rattacher cette campagne et sa Track à un Compte avant de lancer.\n\n';
+    const returning = (cf[F.compte.campagnes] || []).length > 0;
     const access = PAGE_ACCESS[c.pageAccess] || null;
     const ig = clean(c.instagram, 120).replace(/^https?:\/\/(www\.)?instagram\.com\//i, '@').replace(/\/$/, '');
     const fb = clean(c.facebook, 300);
@@ -159,7 +179,7 @@ export default async function handler(req, res) {
       [F.campagne.name]: `${artist} - ${title}`,
       [F.campagne.track]: [trackRec.id],
       [F.campagne.status]: 'Brief',
-      [F.campagne.context]: compte ? 'Client existant' : 'Nouveau client',
+      [F.campagne.context]: compte && returning ? 'Client existant' : 'Nouveau client',
       [F.campagne.type]: t.releaseDate < today ? 'Catalogue' : 'Release',
       [F.campagne.artist]: artist,
       [F.campagne.trackName]: title,
@@ -183,7 +203,7 @@ export default async function handler(req, res) {
       [F.campagne.creas]: CREAS[igMode ? 'instagram' : 'upload'],
       [F.campagne.igPosts]: igPosts.join('\n'),
       [F.campagne.artwork]: artworkUrl ? [{ url: artworkUrl, filename: `${slugify(`${artist} ${title}`)}-cover.jpg` }] : null,
-      [F.campagne.notes]: [warn.trim(), clean(c.notes, 4000), sfaNote, thirdNote].filter(Boolean).join('\n\n'),
+      [F.campagne.notes]: [warn.trim(), crmNote, clean(c.notes, 4000), sfaNote, thirdNote].filter(Boolean).join('\n\n'),
       [F.campagne.startDate]: /^\d{4}-\d{2}-\d{2}$/.test(String(c.startDate || '')) ? c.startDate : null,
       [F.campagne.parallelActions]: actions.length ? actions : null,
     };
@@ -192,24 +212,26 @@ export default async function handler(req, res) {
       cfields[F.campagne.compte] = [compte.id];
       if (cf[F.compte.defaultAdAccount]?.length) cfields[F.campagne.adAccount] = cf[F.compte.defaultAdAccount];
     }
-    // Équipe reconnue (domaine ou lien) mais personne inconnue : on crée son Contact,
-    // pour qu'elle soit accueillie par son prénom la prochaine fois.
+    // Contact de la personne : rattaché s'il existe, complété s'il a été créé à la main après le call
+    // (nom seul), créé sinon. Elle sera accueillie par son prénom la prochaine fois.
     let submitter = contact;
-    if (compte && !contact && idName) {
+    const crmWarnings = [];
+    if (compte) {
       try {
-        submitter = await create(T.contacts, {
-          [F.contact.name]: idName,
-          [F.contact.email]: idEmail,
-          [F.contact.compte]: [compte.id],
-          [F.contact.notes]: `Créé par le formulaire d'onboarding le ${new Date().toISOString().slice(0, 10)} (${via === 'domaine' ? 'domaine reconnu' : 'lien client'}). Vérifier le rôle.`,
-        });
-      } catch (e) { console.error('[onboarding-start] contact', e.message); }
+        submitter = await ensureContact({ compte, contact, name: idName, email: idEmail, created: compteCreated, via });
+      } catch (e) { console.error('[onboarding-start] contact', e.message); crmWarnings.push('contact non créé : ' + e.message); }
     }
     if (submitter) cfields[F.campagne.submittedBy] = [submitter.id];
     const campaign = await create(T.campagnes, cfields);
 
     // Pochette trouvée en ligne : copiée sur la Track (Airtable la télécharge) et sur Drive.
-    const notesExtra = [];
+    const notesExtra = [...crmWarnings];
+
+    // Artiste principal ajouté aux Artistes suivis du compte (veille des sorties, job scout-129).
+    if (compte) {
+      try { await followArtist({ compte, artist, spotifyTrackId: trackRec.fields?.[F.track.spotifyId] || spotifyIdFrom(spotifyUrl) }); }
+      catch (e) { notesExtra.push('artiste suivi : ' + e.message); }
+    }
     if (artworkUrl) {
       if (!trackRec.fields?.[F.track.artwork]?.length) {
         try { await update(T.tracks, trackRec.id, { [F.track.artwork]: [{ url: artworkUrl }] }); } catch (e) { notesExtra.push('artwork Track : ' + e.message); }
