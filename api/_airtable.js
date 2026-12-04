@@ -15,6 +15,7 @@ export const T = {
   tracks: 'tbl8Zzd82BNwfbKoC',
   adAccounts: 'tblzEKqroa0U39fU3',
   contacts: 'tblspUGl1hm776Lte',
+  artistes: 'tblYz9HbMqNBj8JyM',          // Artistes suivis (veille scout-129)
 };
 
 export const F = {
@@ -28,6 +29,12 @@ export const F = {
     currency: 'fld6uAJVSVz7UOAWY',
     campagnes: 'fldGvhNTOTNwbdq2p',     // lien inverse vers Campagnes
     domains: 'fldxNZuHJEazWj63n',       // Domaines email (ex. cr2records.com)
+    type: 'fldynDY2ULe7ld21j',          // Type de compte : Label / Management Company / « Artist » (espace final)
+    emailMain: 'fldTJWawIDcZlQ4h8',     // Email principal
+    status: 'fldJ9LE49BNtha1UV',        // Statut compte
+    onboardingDate: 'fldTr7thq3iDqJCLM', // Date onboarding
+    notes: 'fldZLuHUsDMhxUSRH',         // Notes compte
+    artistes: 'fldLgsxGNzwnC6wQa',      // Artistes suivis (lien)
   },
   track: {
     title: 'fldI8DeuYSNfnk1UR',
@@ -93,6 +100,16 @@ export const F = {
     email: 'fldCZTt0B8MwSw1lT',
     compte: 'fldzgWevxoo7qQHfk',
     notes: 'fldVXPExA6LLs5Tjh',         // Notes relation
+    pipe: 'fldjTAzengXOZF6ks',          // Statut pipe
+    decisionMaker: 'fldn0bhy7d06srZdf', // Décisionnaire
+  },
+  artiste: {
+    name: 'fld1NObU4BiHdLqmA',
+    spotifyArtistId: 'fld3aROCQ4Z9YGVd0',
+    active: 'fldX9Br8NgKXdEUvJ',
+    origin: 'fldaa3TOovDPp00qI',        // Agence / CR2 Records
+    compte: 'fldZW6nYY99dU44Xv',
+    seedTrack: 'fldhGLNGlzJN27GeL',     // Spotify track ID (amorce) : le job scout-129 en déduit l'artist ID
   },
   adAccount: {
     name: 'fldYT1TATC3euYTGM',
@@ -154,6 +171,10 @@ export const FN = {
   compteStatut: '{Statut compte}',
   contactEmail: '{Email}',
   compteDomains: '{Domaines email}',
+  compteName: '{Name}',
+  contactName: '{Nom}',
+  artisteName: '{Artiste}',
+  adAccountPrefix: '{Préfixe slug fanlink}',
 };
 
 function token() {

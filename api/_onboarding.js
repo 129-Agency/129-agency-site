@@ -40,9 +40,20 @@ export async function compteFromKey(k) {
 //   1. Email exact d'un Contact rattaché à un Compte  -> via « email » (on connaît la personne).
 //   2. Sinon, domaine de l'email listé dans Comptes → « Domaines email » -> via « domaine »
 //      (on connaît l'équipe, pas la personne : le formulaire demande son nom et crée le Contact).
-//   3. Sinon, inconnu : la campagne arrive sans Compte, marquée à vérifier.
+//   3. Sinon, inconnu : onboarding-start crée le Compte et le Contact (api/_crm.js), ou rattache
+//      la campagne au Compte qui porte exactement le nom de société déclaré.
 // Un lien ?k= (prérempli) reste accepté et prime.
 const PUBLIC_DOMAINS = /^(gmail|googlemail|hotmail|outlook|live|msn|windowslive|yahoo|ymail|rocketmail|icloud|me|mac|aol|proton|protonmail|pm|gmx|web|orange|free|sfr|laposte|wanadoo|bbox|neuf|numericable|yandex|mail|inbox|qq|163|126|zoho|hey|fastmail|tutanota|tuta|libero|virgilio|t-online|seznam|naver|daum)\.[a-z.]{2,}$/i;
+
+// Domaines partagés par des dizaines de labels (majors, distributeurs) : owen@umusic.com (Polydor) et
+// emma@umusic.com (Universal Music France) ne sont pas le même client. Jamais de rattachement ni
+// d'enregistrement par ces domaines : le compte se reconnaît alors par le nom de société déclaré.
+const SHARED_DOMAINS = /(^|\.)(umusic|universalmusic|umgi|warnermusic|wmg|warnerchappell|sonymusic|sonymusicpub|bmg|believe|tunecore|kobaltmusic|theorchard|ingrooves|virginmusic|virginmusicgroup|awal|downtownmusic|cdbaby|distrokid)\.[a-z.]{2,}$/i;
+
+// Domaine propre à une équipe (ni grand public, ni partagé) : seul cas où le domaine identifie un compte.
+export function isTeamDomain(domain) {
+  return Boolean(domain) && !PUBLIC_DOMAINS.test(domain) && !SHARED_DOMAINS.test(domain);
+}
 
 export function emailDomain(email) {
   const m = String(email || '').trim().toLowerCase().match(/^[^@\s]+@([a-z0-9.-]+\.[a-z]{2,})$/);
@@ -50,10 +61,10 @@ export function emailDomain(email) {
 }
 
 export async function compteFromDomain(domain) {
-  if (!domain || PUBLIC_DOMAINS.test(domain)) return null;
+  if (!isTeamDomain(domain)) return null;
   const rows = await find(T.comptes, `${FN.compteDomains} != ''`, { maxRecords: 200 });
   const hits = rows.filter(r => String(r.fields?.[F.compte.domains] || '').toLowerCase()
-    .split(/[\s,;]+/).map(d => d.replace(/^@/, '').trim()).filter(d => d && !PUBLIC_DOMAINS.test(d))
+    .split(/[\s,;]+/).map(d => d.replace(/^@/, '').trim()).filter(isTeamDomain)
     .includes(domain));
   return hits.length === 1 ? hits[0] : null;   // deux comptes sur un même domaine : on ne devine pas
 }
