@@ -33,3 +33,15 @@ Vidéos déposées : 50 secondes max (pas de clips complets), durée lue dans le
 Variables d'environnement : voir `.env.example`. Aucun secret dans le repo.
 Le mot de passe d'accès (`TOOLS_PASSWORD`) et la clé de signature sont volontairement séparés : un lien client signé ne permet pas de retrouver le mot de passe.
 Template des campagnes Meta : `config/meta-template.json`. Sources du dashboard : `config/sources.json`.
+
+## Compte pub 129 (08/12/2026)
+
+Les campagnes clients 129 tournent sur **« 129 Agency #3 » (act_1079499741779589)**, créé dans le portefeuille ERA (214989970884932) et partagé avec le portefeuille 129 (2931318437227206). Pixel inchangé : 2629940044189850 (Fanlinkhub, préfixe de slug `129`).
+Comptes désactivés par Meta, à ne plus référencer : « 129 Agency Ad Account » (1438949328152890, 24/11/2026) et « 129 Agency #2 » (1888457492341026).
+
+Changer de compte pub 129 = modifier les trois fichiers ci-dessous **et** la fiche « 129 » de la table Ad accounts (base Clients, Airtable), que lisent l'onboarding et le Fanlink Generator :
+- `config/sources.json` (Ads Dashboard, rapports clients)
+- `config/on-air.json` (section On air de la home)
+- `config/meta-template.json` (`exclude_custom_audiences`, création des campagnes en pause)
+
+Le System User du token Vercel doit avoir le compte assigné dans le Business Manager ERA, sinon `/api/health` renvoie une erreur Meta 200/272 sur la source 129.
