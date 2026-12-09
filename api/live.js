@@ -75,12 +75,12 @@ const https = (u) => (/^https:\/\//i.test(String(u || '')) ? String(u) : null);
 
 // Grandes vignettes si Meta accepte le modificateur, sinon les vignettes standard.
 async function creativesMeta(ids) {
-  if (!ids.length) return {};
-  try {
-    return await graph('', { ids: ids.join(','), fields: 'preview_shareable_link,creative.thumbnail_width(600).thumbnail_height(600){thumbnail_url,image_url}' });
-  } catch {
-    return graph('', { ids: ids.join(','), fields: 'preview_shareable_link,creative{thumbnail_url,image_url}' }).catch(() => ({}));
-  }
+  const one = async (id) => {
+    try { return await graph(id, { fields: 'id,preview_shareable_link,creative.thumbnail_width(600).thumbnail_height(600){thumbnail_url,image_url}' }); }
+    catch { return graph(id, { fields: 'id,preview_shareable_link,creative{thumbnail_url,image_url}' }).catch(() => ({ id })); }
+  };
+  const rows = await Promise.all(ids.map(one));
+  return Object.fromEntries(rows.map((r, i) => [ids[i], r]));
 }
 
 export default async function handler(req, res) {
@@ -135,11 +135,14 @@ export default async function handler(req, res) {
     const [account, metas] = await Promise.all([
       // Compte en revue ou restreint : on continue avec la devise Airtable plutôt que d'échouer.
       graph(act, { fields: 'currency,timezone_name' }).catch(() => ({ currency: String(cf[F.campagne.currency] || '') })),
-      graph('', { ids: ids.join(','), fields: 'name,account_id,status,effective_status,start_time,stop_time' }),
+      // Une lecture par campagne (comme /api/report) : un ID mort n'empêche pas les autres.
+      Promise.all(ids.map(id => graph(id, { fields: 'id,name,account_id,status,effective_status,start_time,stop_time' }).catch(e => ({ _err: e })))),
     ]);
+    const firstErr = metas.find(c => c._err)?._err;
 
     // Un ID qui n'appartient pas au compte de la campagne est ignoré.
-    const camps = Object.values(metas || {}).filter(c => String(c.account_id) === accountId);
+    const camps = metas.filter(c => !c._err && String(c.account_id) === accountId);
+    if (!camps.length && firstErr) throw firstErr;
     if (!camps.length) throw new Error(`aucune campagne de ${ids.join(',')} sur ${act}`);
     const campIds = camps.map(c => c.id);
 
@@ -261,6 +264,8 @@ export default async function handler(req, res) {
     // Code Meta et étape seulement : assez pour diagnostiquer (190 = token, 200/272 = accès
     // au compte, 100 = paramètre), rien du message brut.
     console.error('[live]', rec.id, step, e.message);
-    return res.status(502).json({ error: 'unavailable', step, code: e.metaCode ? `meta_${e.metaCode}` : 'other' });
+    // Pour un code 100 (paramètre refusé), le nom du paramètre aide et ne contient rien de sensible.
+    const detail = e.metaCode === 100 ? String(e.message).replace(/^\[Meta[^\]]*\]\s*/, '').slice(0, 140) : undefined;
+    return res.status(502).json({ error: 'unavailable', step, code: e.metaCode ? `meta_${e.metaCode}` : 'other', detail });
   }
 }
