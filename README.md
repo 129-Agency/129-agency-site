@@ -42,7 +42,8 @@ Template des campagnes Meta : `config/meta-template.json`. Sources du dashboard 
 - Jeton : champ « Token live » (UUID). Créé avec la campagne par le formulaire d'onboarding (Token live + Lien report), ou depuis `/internal-tools/live` pour une campagne saisie à la main (écrit aussi « Lien report » s'il est vide). Avant le lancement Meta, la page affiche « Programmée ». Vider le champ coupe le lien (cache CDN 5 min).
 - Campagnes Meta suivies : toutes celles de « IDs campagnes Meta », sur le compte de « Compte Meta ». Ajouter la SCALE dans Airtable l'ajoute au lien existant.
 - Statut affiché : statut configuré des campagnes Meta, jamais l'état du compte pub (compte restreint + campagne ACTIVE = « Live » ; campagne en pause = « Inactive / Désactivée »).
-- Budget : barre « dépensé / Budget demandé » uniquement si la devise Airtable de la campagne = devise du compte pub.
+- Budget : barre « dépensé sur » alimentée UNIQUEMENT par le champ « Budget Meta » (budget pub hors honoraires 129), et seulement si la devise Airtable = devise du compte. Jamais le « Budget demandé », qui peut inclure les honoraires. Vide = pas de barre.
+- Plusieurs comptes : une campagne relancée sur un nouveau compte (ex. Montemarco, #2 → #3) garde ses anciens IDs dans « IDs campagnes Meta » ; la dépense des deux comptes est additionnée (même devise seulement). Un ancien compte illisible est ignoré.
 - Streams : base « 129 - Reporting », table Songs, rattachée par les IDs de campagne (Tracks → campaign_id_explore / campaign_id_scale). Il faut `spotify_id` rempli sur le titre et un token Airtable qui lit cette base : `AIRTABLE_REPORTING_TOKEN`, ou ajouter la base au PAT de `AIRTABLE_TOKEN`. Sans ça, la page s'affiche sans le bloc streams.
 - Données : Meta en direct (6 à 8 appels par rafraîchissement, cache CDN 5 min par lien) ; streams J-2 (relevé Make du matin).
 - Jamais montré : état du compte pub, créas coupées, structure des ad sets.

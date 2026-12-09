@@ -89,6 +89,7 @@ export const F = {
     termsVersion: 'fldDRos1wIVZTU124',    // Version conditions
     reportLink: 'fldGa11yMLpEm3KMC',      // Lien report (url)
     liveToken: 'fldCuLdYpER0oWZ7N',       // Token live (UUID du lien de suivi client, vide = lien coupé)
+    metaBudget: 'fldq41QY9ay5AeyPB',      // Budget Meta : budget pub HORS honoraires, seul budget montré au client
   },
   contact: {
     name: 'fldBqZjkgn9SnqBDQ',

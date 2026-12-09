@@ -29,7 +29,7 @@ const TOP_COUNTRIES = 8;
 
 const CAMP_FIELDS = [
   F.campagne.name, F.campagne.artist, F.campagne.trackName, F.campagne.status,
-  F.campagne.startDate, F.campagne.endDate, F.campagne.currency, F.campagne.budgetRequested,
+  F.campagne.startDate, F.campagne.endDate, F.campagne.currency, F.campagne.metaBudget,
   F.campagne.metaIds, F.campagne.metaAccount, F.campagne.artwork, F.campagne.track,
   F.campagne.spotifyUrl,
 ];
@@ -130,49 +130,80 @@ export default async function handler(req, res) {
       return res.status(200).json({ ...base, campaign: { ...base.campaign, status: 'scheduled' }, totals: null });
     }
 
-    const act = `act_${accountId}`;
     step = 'campaigns';
-    const [account, metas] = await Promise.all([
-      // Compte en revue ou restreint : on continue avec la devise Airtable plutôt que d'échouer.
-      graph(act, { fields: 'currency,timezone_name' }).catch(() => ({ currency: String(cf[F.campagne.currency] || '') })),
-      // Une lecture par campagne (comme /api/report) : un ID mort n'empêche pas les autres.
-      Promise.all(ids.map(id => graph(id, { fields: 'id,name,account_id,status,effective_status,start_time,stop_time' }).catch(e => ({ _err: e })))),
-    ]);
-    const firstErr = metas.find(c => c._err)?._err;
+    // Une lecture par campagne (comme /api/report) : un ID mort n'empêche pas les autres.
+    const metas = await Promise.all(ids.map(id =>
+      graph(id, { fields: 'id,name,account_id,status,effective_status,start_time,stop_time' }).catch(e => ({ _err: e }))));
+    const found = metas.filter(c => !c._err);
+    if (!found.length) throw metas.find(c => c._err)?._err || new Error(`aucune campagne lisible : ${ids.join(',')}`);
 
-    // Un ID qui n'appartient pas au compte de la campagne est ignoré.
-    const camps = metas.filter(c => !c._err && String(c.account_id) === accountId);
-    if (!camps.length && firstErr) throw firstErr;
-    if (!camps.length) throw new Error(`aucune campagne de ${ids.join(',')} sur ${act}`);
+    // Comptes : celui de la fiche (« Compte Meta ») d'abord, puis ceux des autres IDs. Cas réel :
+    // une campagne relancée sur un nouveau compte après la désactivation de l'ancien (Montemarco,
+    // #2 → #3) garde ses deux campagnes dans « IDs campagnes Meta », et la dépense des deux compte.
+    const accIds = [...new Set([accountId, ...found.map(c => String(c.account_id))])]
+      .filter(a => found.some(c => String(c.account_id) === a));
+    const accs = await Promise.all(accIds.map(a =>
+      // Compte désactivé ou en revue : on continue sans ses réglages plutôt que d'échouer.
+      graph(`act_${a}`, { fields: 'currency,timezone_name' }).catch(() => ({}))));
+    const currency = accs.find(a => a.currency)?.currency || String(cf[F.campagne.currency] || '');
+    // Jamais d'additions entre devises : un compte dans une autre devise est laissé de côté.
+    const groups = accIds.map((a, i) => ({ act: `act_${a}`, acc: accs[i], camps: found.filter(c => String(c.account_id) === a) }))
+      .filter(g => !g.acc.currency || g.acc.currency === currency);
+    const camps = groups.flatMap(g => g.camps);
     const campIds = camps.map(c => c.id);
 
-    const tz = account.timezone_name || 'Europe/Paris';
+    const tz = accs.find(a => a.timezone_name)?.timezone_name || 'Europe/Paris';
     const today = dayIn(tz);
     const starts = camps.map(c => c.start_time && dayIn(tz, new Date(c.start_time))).filter(Boolean).sort();
     const startDay = starts[0] || cf[F.campagne.startDate] || today;
     const since = startDay > today ? today : startDay;
 
-    const scope = {
-      time_range: JSON.stringify({ since, until: today }),
-      filtering: JSON.stringify([{ field: 'campaign.id', operator: 'IN', value: campIds }]),
-    };
-
     step = 'insights';
-    const [totals, daily, countries, ads, perCampaign, streams] = await Promise.all([
-      graph(`${act}/insights`, { ...scope, fields: METRICS }),
-      graph(`${act}/insights`, { ...scope, fields: `${METRICS},date_start`, time_increment: '1', limit: '500' }),
-      graph(`${act}/insights`, { ...scope, fields: METRICS, breakdowns: 'country', limit: '250' }),
-      graph(`${act}/insights`, { ...scope, level: 'ad', fields: `ad_id,ad_name,${METRICS}`, limit: '500' }),
-      campIds.length > 1
-        ? graph(`${act}/insights`, { ...scope, level: 'campaign', fields: `campaign_id,${METRICS}`, limit: '50' })
-        : Promise.resolve({ data: [] }),
+    const pull = async (g) => {
+      const scope = {
+        time_range: JSON.stringify({ since, until: today }),
+        filtering: JSON.stringify([{ field: 'campaign.id', operator: 'IN', value: g.camps.map(c => c.id) }]),
+      };
+      const [totals, daily, countries, ads, perCampaign] = await Promise.all([
+        graph(`${g.act}/insights`, { ...scope, fields: METRICS }),
+        graph(`${g.act}/insights`, { ...scope, fields: `${METRICS},date_start`, time_increment: '1', limit: '500' }),
+        graph(`${g.act}/insights`, { ...scope, fields: METRICS, breakdowns: 'country', limit: '250' }),
+        graph(`${g.act}/insights`, { ...scope, level: 'ad', fields: `ad_id,ad_name,${METRICS}`, limit: '500' }),
+        graph(`${g.act}/insights`, { ...scope, level: 'campaign', fields: `campaign_id,${METRICS}`, limit: '50' }),
+      ]);
+      return { totals: totals.data || [], daily: daily.data || [], countries: countries.data || [], ads: ads.data || [], perCampaign: perCampaign.data || [] };
+    };
+    const [pulls, streams] = await Promise.all([
+      // Le compte principal doit répondre ; un ancien compte illisible est ignoré.
+      Promise.all(groups.map((g, i) => i === 0 ? pull(g) : pull(g).catch(e => { console.warn('[live] compte ignoré', g.act, e.message); return null; }))),
       streamsFor(campIds, startDay),
     ]);
+    const P = pulls.filter(Boolean);
+    const rows = (k) => P.flatMap(p => p[k]);
 
-    const t = shape(totals.data?.[0]);
-    const days = (daily.data || [])
-      .map(r => { const s = shape(r); return { date: r.date_start, spend: s.spend, impressions: s.impressions, link_clicks: s.link_clicks, results: s.results }; })
-      .sort((a, b) => a.date.localeCompare(b.date));
+    // Totaux : sommes ; la portée de deux comptes s'additionne (léger surcompte des personnes vues deux fois).
+    const parts = rows('totals').map(shape);
+    const t = parts.length ? parts.reduce((a, b) => ({ ...a,
+      spend: a.spend + b.spend, impressions: a.impressions + b.impressions, reach: a.reach + b.reach,
+      link_clicks: a.link_clicks + b.link_clicks, results: a.results + b.results, result_type: a.result_type || b.result_type })) : shape();
+    t.frequency = t.reach ? t.impressions / t.reach : 0;
+    t.cpm = t.impressions ? t.spend / t.impressions * 1000 : 0;
+
+    const byDay = {};
+    for (const r of rows('daily')) {
+      const s = shape(r), d = (byDay[r.date_start] ||= { date: r.date_start, spend: 0, impressions: 0, link_clicks: 0, results: 0 });
+      d.spend += s.spend; d.impressions += s.impressions; d.link_clicks += s.link_clicks; d.results += s.results;
+    }
+    const days = Object.values(byDay).sort((a, b) => a.date.localeCompare(b.date));
+
+    const byCountry = {};
+    for (const r of rows('countries')) {
+      const s = shape(r), c = (byCountry[r.country] ||= { country: r.country, spend: 0, results: 0, impressions: 0, link_clicks: 0 });
+      c.spend += s.spend; c.results += s.results; c.impressions += s.impressions; c.link_clicks += s.link_clicks;
+    }
+    const ads = { data: rows('ads') };
+    const perCampaign = { data: rows('perCampaign') };
+    const countries = { list: Object.values(byCountry) };
 
     const complete = days.filter(d => d.date < today);
     const last7 = complete.slice(-7);
@@ -209,12 +240,13 @@ export default async function handler(req, res) {
       };
     });
 
-    // Budget : comparé au « Budget demandé » uniquement si la devise de la
-    // campagne Airtable est celle du compte pub (jamais d'euros contre des dollars).
-    const budget = Number(cf[F.campagne.budgetRequested] || 0);
+    // Budget : uniquement le champ « Budget Meta » (budget pub HORS honoraires). Jamais le
+    // « Budget demandé », qui peut inclure les honoraires 129 selon la campagne. Vide = pas de barre.
+    // Et seulement si la devise Airtable est celle du compte (jamais d'euros contre des dollars).
+    const budget = Number(cf[F.campagne.metaBudget] || 0);
     const cur = String(cf[F.campagne.currency] || '');
     let pacing = null;
-    if (budget > 0 && cur === account.currency) {
+    if (budget > 0 && cur === currency) {
       const pace3 = complete.slice(-3);
       const perDay = pace3.length ? pace3.reduce((s, d) => s + d.spend, 0) / pace3.length : 0;
       const left = Math.max(0, budget - t.spend);
@@ -226,16 +258,23 @@ export default async function handler(req, res) {
       };
     }
 
+    // Phases (Explore / Scale) : une campagne relancée ailleurs reste dans sa phase, on additionne.
     const byId = Object.fromEntries(camps.map(c => [c.id, c]));
-    const phases = (perCampaign.data || []).map(r => {
-      const c = byId[r.campaign_id] || {};
-      return { label: phaseOf(c.name), on: isOn(c), start: c.start_time ? dayIn(tz, new Date(c.start_time)) : null, ...sum([shape(r)]) };
-    }).sort((a, b) => String(a.start).localeCompare(String(b.start)));
+    const byPhase = {};
+    for (const r of perCampaign.data || []) {
+      const c = byId[r.campaign_id] || {}, s = shape(r), label = phaseOf(c.name);
+      const p = (byPhase[label] ||= { label, on: false, start: null, spend: 0, impressions: 0, link_clicks: 0, results: 0 });
+      p.on ||= isOn(c);
+      const st = c.start_time ? dayIn(tz, new Date(c.start_time)) : null;
+      if (st && (!p.start || st < p.start)) p.start = st;
+      p.spend += s.spend; p.impressions += s.impressions; p.link_clicks += s.link_clicks; p.results += s.results;
+    }
+    const phases = Object.values(byPhase).sort((a, b) => String(a.start).localeCompare(String(b.start)));
 
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({
       ...base,
-      currency: account.currency,
+      currency,
       timezone: tz,
       today,
       campaign: {
@@ -250,7 +289,7 @@ export default async function handler(req, res) {
       complete: complete.length ? { ...sum(complete), days: complete.length } : null,
       daily: days,
       phases: phases.length > 1 ? phases : [],
-      countries: (countries.data || []).map(r => ({ country: r.country, ...shape(r) }))
+      countries: countries.list
         .filter(c => c.impressions > 0)
         .sort((a, b) => b.results - a.results || b.impressions - a.impressions)
         .slice(0, TOP_COUNTRIES)
