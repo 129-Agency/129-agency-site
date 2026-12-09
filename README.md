@@ -39,7 +39,11 @@ Template des campagnes Meta : `config/meta-template.json`. Sources du dashboard 
 ## Suivi live client (09/12/2026)
 
 `/live/<artiste-titre>/<token>` : page publique en lecture seule, un lien par ligne de **Campagnes** (base Clients).
-- Jeton : champ « Token live » (UUID). Créé avec la campagne par le formulaire d'onboarding (Token live + Lien report), ou depuis `/internal-tools/live` pour une campagne saisie à la main (écrit aussi « Lien report » s'il est vide). Avant le lancement Meta, la page affiche « Programmée ». Vider le champ coupe le lien (cache CDN 5 min).
+- Jeton : champ « Token live » (UUID). Toute campagne a son lien, écrit dans « Lien report » :
+  - formulaire d'onboarding → dès la création de la campagne ;
+  - campagne saisie à la main dans Airtable → sous 10 min, par le cron Vercel `/api/cron-live-links` (vercel.json → crons) ;
+  - ou tout de suite depuis `/internal-tools/live`.
+  Avant le lancement Meta, la page affiche « Programmée ». Vider « Token live » coupe le lien ; un nouveau est recréé au passage suivant du cron. Sécurité du cron : définir `CRON_SECRET` dans Vercel (recommandé). Vider le champ coupe le lien (cache CDN 5 min).
 - Campagnes Meta suivies : toutes celles de « IDs campagnes Meta », sur le compte de « Compte Meta ». Ajouter la SCALE dans Airtable l'ajoute au lien existant.
 - Statut affiché : statut configuré des campagnes Meta, jamais l'état du compte pub (compte restreint + campagne ACTIVE = « Live » ; campagne en pause = « Inactive / Désactivée »).
 - Budget : barre « dépensé sur » alimentée UNIQUEMENT par le champ « Budget Meta » (budget pub hors honoraires 129), et seulement si la devise Airtable = devise du compte. Jamais le « Budget demandé », qui peut inclure les honoraires. Vide = pas de barre.

@@ -69,5 +69,11 @@
       "source": "/live/:token",
       "destination": "/live"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron-live-links",
+      "schedule": "*/10 * * * *"
+    }
   ]
 }

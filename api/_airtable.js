@@ -155,6 +155,7 @@ export const FN = {
   campMetaIds: '{IDs campagnes Meta}',
   campStatut: '{Statut}',
   campLiveToken: '{Token live}',
+  campName: '{Nom campagne}',
   compteStatut: '{Statut compte}',
   contactEmail: '{Email}',
   compteDomains: '{Domaines email}',
