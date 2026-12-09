@@ -39,7 +39,7 @@ Template des campagnes Meta : `config/meta-template.json`. Sources du dashboard 
 ## Suivi live client (09/12/2026)
 
 `/live/<artiste-titre>/<token>` : page publique en lecture seule, un lien par ligne de **Campagnes** (base Clients).
-- Jeton : champ « Token live » (UUID). Créé depuis `/internal-tools/live`, aussi écrit dans « Lien report » si ce champ est vide. Vider le champ coupe le lien (cache CDN 5 min).
+- Jeton : champ « Token live » (UUID). Créé avec la campagne par le formulaire d'onboarding (Token live + Lien report), ou depuis `/internal-tools/live` pour une campagne saisie à la main (écrit aussi « Lien report » s'il est vide). Avant le lancement Meta, la page affiche « Programmée ». Vider le champ coupe le lien (cache CDN 5 min).
 - Campagnes Meta suivies : toutes celles de « IDs campagnes Meta », sur le compte de « Compte Meta ». Ajouter la SCALE dans Airtable l'ajoute au lien existant.
 - Statut affiché : statut configuré des campagnes Meta, jamais l'état du compte pub (compte restreint + campagne ACTIVE = « Live » ; campagne en pause = « Inactive / Désactivée »).
 - Budget : barre « dépensé / Budget demandé » uniquement si la devise Airtable de la campagne = devise du compte pub.

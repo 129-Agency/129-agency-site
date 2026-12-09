@@ -41,7 +41,7 @@
 <div class="wrap">
   <div class="eyebrow">129 Agency · Internal</div>
   <h1>Liens live clients</h1>
-  <p class="lede">Un lien par ligne de la table Campagnes (base Clients). Le lien suit automatiquement toutes les campagnes Meta listées dans « IDs campagnes Meta » : ajoute la SCALE dans Airtable, le client la voit sans nouveau lien. « Couper » vide le Token live : le lien meurt en moins de 5 minutes.</p>
+  <p class="lede">Un lien par ligne de la table Campagnes (base Clients), créé automatiquement par le formulaire d'onboarding pour chaque nouvelle campagne. Le lien suit automatiquement toutes les campagnes Meta listées dans « IDs campagnes Meta » : ajoute la SCALE dans Airtable, le client la voit sans nouveau lien. « Couper » vide le Token live : le lien meurt en moins de 5 minutes.</p>
   <div class="filters" role="group" aria-label="Filtre">
     <button data-f="open" aria-pressed="true">En cours</button><button data-f="all" aria-pressed="false">Toutes</button>
   </div>
@@ -76,7 +76,7 @@ function render() {
                  : `<button class="primary" data-a="create">Créer le lien</button>`}
       </div>
       ${i.link ? `<div class="link"><input readonly value="${esc(i.link)}" aria-label="Lien client"></div>` : ''}
-    </div>`).join('') : '<p class="sub">Aucune campagne avec des IDs Meta.</p>';
+    </div>`).join('') : '<p class="sub">Aucune campagne.</p>';
 }
 
 async function load() {

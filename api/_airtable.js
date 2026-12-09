@@ -244,6 +244,18 @@ export async function uploadAttachment(recordId, fieldId, { contentType, filenam
   return r.json();
 }
 
+// Lien de suivi live d'une campagne : https://129agency.com/live/<artiste-titre>/<token>
+export function liveLink(base, artist, title, token) {
+  return `${String(base).replace(/\/$/, '')}/live/${slugify(`${artist || ''} ${title || ''}`) || 'campaign'}/${token}`;
+}
+
+export function siteBase(req) {
+  if (process.env.PUBLIC_SITE_BASE) return process.env.PUBLIC_SITE_BASE.replace(/\/$/, '');
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const proto = req.headers['x-forwarded-proto'] || 'https';
+  return `${proto}://${host}`;
+}
+
 export function slugify(s) {
   return String(s || '')
     .normalize('NFD').replace(/[̀-ͯ]/g, '')

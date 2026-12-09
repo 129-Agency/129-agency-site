@@ -1,4 +1,4 @@
-// GET  /api/share-links                    -> campagnes avec IDs Meta + leur lien live
+// GET  /api/share-links                    -> toutes les campagnes + leur lien live
 // POST /api/share-links {id, action}       -> action « create » (crée le jeton s'il manque)
 //                                             ou « revoke » (vide le jeton : lien coupé)
 // Header requis : Authorization: Bearer <TOOLS_PASSWORD>
@@ -6,21 +6,15 @@
 // Le lien porte le « Token live » de la campagne (UUID aléatoire, jamais le Record ID) :
 //   https://129agency.com/live/<artiste-titre>/<token>
 // À la création, le lien est aussi écrit dans « Lien report » si ce champ est vide.
+// Une campagne sans ID Meta a déjà son lien : la page affiche « Programmée » jusqu'au lancement.
+// Les campagnes créées par le formulaire d'onboarding reçoivent leur lien à la création.
 
 import crypto from 'crypto';
 import { requireAdmin } from './_meta.js';
-import { T, F, FN, find, get, update, metaIdList, slugify } from './_airtable.js';
+import { T, F, FN, find, get, update, metaIdList, liveLink, siteBase } from './_airtable.js';
 import { readJson } from './_onboarding.js';
 
-function siteBase(req) {
-  if (process.env.PUBLIC_SITE_BASE) return process.env.PUBLIC_SITE_BASE.replace(/\/$/, '');
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  const proto = req.headers['x-forwarded-proto'] || 'https';
-  return `${proto}://${host}`;
-}
-
-const linkFor = (req, cf, tok) =>
-  `${siteBase(req)}/live/${slugify(`${cf[F.campagne.artist] || ''} ${cf[F.campagne.trackName] || ''}`) || 'campaign'}/${tok}`;
+const linkFor = (req, cf, tok) => liveLink(siteBase(req), cf[F.campagne.artist], cf[F.campagne.trackName], tok);
 
 const ORDER = ['Live — Scale', 'Live — Explore', 'En pause', 'Brief', 'Clôturée'];
 
@@ -31,7 +25,7 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const rows = await find(T.campagnes, `${FN.campMetaIds} != ''`, {
+      const rows = await find(T.campagnes, 'TRUE()', {
         maxRecords: 300,
         fields: [F.campagne.name, F.campagne.status, F.campagne.metaIds, F.campagne.metaAccount,
           F.campagne.artist, F.campagne.trackName, F.campagne.startDate, F.campagne.liveToken],
@@ -67,7 +61,6 @@ export default async function handler(req, res) {
         return res.status(200).json({ link: null });
       }
 
-      if (!metaIdList(cf).length) return res.status(400).json({ error: 'Aucun ID de campagne Meta sur cette campagne.' });
       let tok = cf[F.campagne.liveToken];
       const fields = {};
       if (!tok) { tok = crypto.randomUUID(); fields[F.campagne.liveToken] = tok; }

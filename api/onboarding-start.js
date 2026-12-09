@@ -5,11 +5,13 @@
 // 2. Crée le dossier Drive de la campagne (si Google est configuré) : un seul dossier à plat,
 //    directement dans le dossier racine, nommé « AAAA-MM-JJ - Artiste - Titre » (date de Paris).
 //    Ni dossier client, ni sous-dossiers : tous les fichiers y vont ensemble (décision du 16/11/2026).
-// 3. Crée (ou réutilise, à ISRC égal) la fiche Track, puis la fiche Campagne.
+// 3. Crée (ou réutilise, à ISRC égal) la fiche Track, puis la fiche Campagne, avec son lien
+//    de suivi live (Token live + Lien report).
 // 4. Ouvre une session d'upload Drive par fichier et renvoie un jeton signé par fichier,
 //    plus un jeton de soumission pour /api/onboarding-finish.
 
-import { T, F, FN, find, create, update, q, slugify } from './_airtable.js';
+import crypto from 'crypto';
+import { T, F, FN, find, create, update, q, slugify, liveLink, siteBase } from './_airtable.js';
 import { ensureFolder, rootFolderId, startResumable, putChunk, driveConfigured } from './_google.js';
 import { identify, signUpload, readJson, clean, cleanUrl, spotifyIdFrom, artworkUrlFrom, igPostUrl } from './_onboarding.js';
 
@@ -168,6 +170,10 @@ export default async function handler(req, res) {
       [F.campagne.budgetRequested]: budget,
       [F.campagne.declaredIdentity]: declared,
     };
+    // Lien de suivi live créé avec la campagne (page « Programmée » jusqu'au lancement Meta).
+    const liveToken = crypto.randomUUID();
+    cfields[F.campagne.liveToken] = liveToken;
+    cfields[F.campagne.reportLink] = liveLink(siteBase(req), artist, title, liveToken);
     if (TERMS[b.terms]) {
       cfields[F.campagne.termsAcceptedAt] = new Date().toISOString();
       cfields[F.campagne.termsVersion] = TERMS[b.terms];
