@@ -245,8 +245,12 @@ export async function uploadAttachment(recordId, fieldId, { contentType, filenam
 }
 
 // Lien de suivi live d'une campagne : https://129agency.com/live/<artiste-titre>/<token>
+// Lettres que NFD ne décompose pas (Pølaroit → polaroit) : translittérées ici seulement,
+// pour ne pas changer les slugs déjà produits ailleurs par slugify.
+const TRANSLIT = { 'ø': 'o', 'Ø': 'o', 'æ': 'ae', 'Æ': 'ae', 'œ': 'oe', 'Œ': 'oe', 'ß': 'ss', 'ł': 'l', 'Ł': 'l', 'đ': 'd', 'Đ': 'd' };
 export function liveLink(base, artist, title, token) {
-  return `${String(base).replace(/\/$/, '')}/live/${slugify(`${artist || ''} ${title || ''}`) || 'campaign'}/${token}`;
+  const words = `${artist || ''} ${title || ''}`.replace(/[øØæÆœŒßłŁđĐ]/g, c => TRANSLIT[c]);
+  return `${String(base).replace(/\/$/, '')}/live/${slugify(words) || 'campaign'}/${token}`;
 }
 
 export function siteBase(req) {
