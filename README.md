@@ -63,3 +63,11 @@ Changer de compte pub 129 = modifier les trois fichiers ci-dessous **et** la fic
 - `config/meta-template.json` (`exclude_custom_audiences`, création des campagnes en pause)
 
 Le System User du token Vercel doit avoir le compte assigné dans le Business Manager ERA, sinon `/api/health` renvoie une erreur Meta 200/272 sur la source 129.
+
+### Page live : règles d'affichage (09/12/2026)
+
+- **Redirections DSP** = résultats Meta (Website content views) : personnes envoyées de la pub vers le titre sur leur plateforme. Coût par redirection = dépense ÷ redirections.
+- **Créas gagnantes** : classées par *redirections gagnées* = redirections − dépense × (redirections ÷ dépense de la campagne), amorti par dépense ÷ (dépense + 50). Seules les créas au-dessus de la moyenne, ≥ 10 de dépense, et actives tant que la campagne tourne. Nom de fichier (`v26044gc…`) remplacé par le titre ou la 1re ligne du texte de la pub s'ils différencient les créas, sinon masqué.
+- **Phases** : Explore / Scale déduits du nom des campagnes Meta. Journal et graphique séparés par phase quand les deux existent ; sinon une note « Phase en cours ». Bandeau « Où en est la campagne » (5 étapes du site, phase en cours en bleu).
+- **Pays** : drapeaux auto-hébergés (`img/flags`, flag-icons, MIT) et pastille de coût face à la moyenne (±5 %).
+- Boutons ⓘ : ouvrent la méthodologie à la section ou à la définition concernée.

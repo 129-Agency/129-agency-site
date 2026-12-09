@@ -132,11 +132,11 @@ button{font:inherit;color:inherit}
 @media (max-width:560px){.ads{grid-template-columns:repeat(2,minmax(0,1fr))}.ad .thumb{aspect-ratio:1}.ad .body{padding:12px}.ad dl{font-size:13px}
   .tbl{font-size:14px}.tbl th,.tbl td{padding:10px 6px}.tbl .c3{display:none}}
 /* countries */
-.cty{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr) auto;gap:14px;align-items:center;padding-block:11px;border-bottom:1px solid var(--soft)}
+.cty{display:grid;grid-template-columns:minmax(140px,210px) minmax(0,1fr) auto;gap:14px;align-items:center;padding-block:11px;border-bottom:1px solid var(--soft)}
 .cty .track{height:10px;background:var(--soft)} .cty .fill{height:100%;background:var(--blue)}
-.cty .m{font-family:var(--mono);font-size:13px;color:var(--mute);white-space:nowrap}
+.cty .m{font-family:var(--mono);font-size:13px;color:var(--mute);white-space:nowrap;min-width:37ch;text-align:right}
 .cty .m b{color:var(--ink);font-weight:500}
-@media (max-width:560px){.cty{grid-template-columns:1fr auto}.cty .track{grid-column:1/-1;order:3}}
+@media (max-width:560px){.cty{grid-template-columns:1fr auto}.cty .m{min-width:0}.cty .track{grid-column:1/-1;order:3}}
 
 /* footer */
 .ftr{margin-top:clamp(56px,8vw,112px);overflow:hidden}
@@ -162,6 +162,37 @@ dialog::backdrop{background:rgba(2,4,22,.6)}
 .md-b h3{font-size:24px;margin-bottom:10px}
 .md-b p{font-size:15px;color:#2a2d3d;margin-bottom:10px;max-width:64ch}
 .md-close{all:unset;cursor:pointer;font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid currentColor;padding:9px 11px}
+/* bouton ⓘ → méthodologie */
+.info{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:15px;height:15px;border:1px solid currentColor;border-radius:50%;font:600 10px/1 var(--mono);text-transform:none;letter-spacing:0;vertical-align:1px;margin-left:6px;opacity:.75}
+.info:hover,.info:focus-visible{opacity:1;background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.kpi.hl .info:hover,.kpi.hl .info:focus-visible{background:var(--paper);color:var(--blue);border-color:var(--paper)}
+.md-b .flash{background:#E9E9FF;transition:background .6s}
+.md-b dl{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:8px 16px;margin:0;font-size:15px}
+.md-b dt{font-weight:500} .md-b dd{margin:0;color:#2a2d3d}
+.md-b dt,.md-b dd{padding:4px 6px;margin:-4px -6px}
+/* où en est la campagne */
+.stage{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.step{padding:16px clamp(12px,1.6vw,20px) 18px;display:grid;gap:8px;align-content:start}
+.step+.step{border-left:1px solid var(--ink)}
+.step .n{font:600 13px/1 var(--mono);letter-spacing:.06em}
+.step h3{font-size:28px}
+.step p{font-size:14px;color:var(--mute);line-height:1.4}
+.step .tag{justify-self:start;font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid currentColor;padding:5px 7px}
+.step.now{background:var(--blue);color:var(--paper)} .step.now p{color:rgba(247,247,245,.85)}
+.step.always{background:#EEEEF3}
+.step.done{color:var(--mute)} .step.done h3{text-decoration:line-through;text-decoration-thickness:2px}
+@media (max-width:860px){.stage{grid-template-columns:1fr}.step+.step{border-left:0;border-top:1px solid var(--ink)}.step{grid-template-columns:auto 1fr auto;align-items:baseline;column-gap:14px;padding-block:12px}.step p{grid-column:2/-1}.step h3{font-size:24px}.step:not(.now) p{display:none}}
+.phase-note{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px;color:var(--mute);padding-block:4px 14px}
+.phase-note .tag{font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;background:var(--blue);color:var(--paper);padding:5px 7px}
+.gain{color:var(--blue);font-weight:500}
+/* pays */
+.flag{width:24px;height:18px;border:1px solid var(--soft);object-fit:cover;flex:none}
+.cty .who{display:flex;align-items:center;gap:10px;min-width:0}
+.cty .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;margin-right:6px;vertical-align:0}
+.dot.lo{background:#12B76A} .dot.eq{background:#A9ACBA} .dot.hi{background:#F79009}
+.cty-legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:var(--mute);padding-block:14px 0}
+.jt thead tr:first-child th{border-bottom:0;padding-bottom:2px}.jt th.grp{text-align:center;border-bottom:1px solid var(--soft)!important;padding-bottom:4px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -217,28 +248,38 @@ const I18N = {
     kicker: 'Campaign tracking', live: 'Live', off: 'Inactive', ended: 'Ended', scheduled: 'Scheduled',
     day: (n, total) => total ? `Day ${n} / ${total}` : `Day ${n}`,
     since: d => `Since ${d}`, updated: t => `Updated ${t}`, every5: 'refreshed every 5 min',
-    spend: 'Total spend', spendShort: 'Spend', views: 'Content views', viewsSub: 'clicks through to the track on a streaming platform',
-    cpv: 'Cost per view', reach: 'Reach', impressions: 'Impressions', cpm: 'CPM', ctr: 'CTR', cpc: 'CPC', frequency: 'Frequency',
+    spend: 'Total spend', spendShort: 'Spend', views: 'DSP redirects', viewsSub: 'people sent from the ad to the track on Spotify, Apple Music, Deezer…',
+    cpv: 'Cost per redirect', cpvSub: 'spend ÷ DSP redirects', more: 'See the methodology', reach: 'Reach', impressions: 'Impressions', cpm: 'CPM', ctr: 'CTR', cpc: 'CPC', frequency: 'Frequency',
     reachSub: 'unique people reached', cpmSub: 'cost per 1,000 impressions', ctrSub: 'link clicks / impressions', freqSub: 'average views per person',
     budget: 'Budget', spentOf: (s, b) => `${s} spent of ${b}`, projEnd: d => `At the current pace, the budget runs until around ${d}.`, endsOn: d => `Planned end: ${d}.`,
     streamsTitle: 'Streams × ads', streamsSide: 'Daily Spotify streams of the track, read against the campaign. Same timeline, one scale per chart.',
-    perfTitle: 'Daily performance', perfSide: 'Content views and cost per view, day by day. The learning days cost more; the optimised phase brings the cost down.',
+    perfTitle: 'Daily performance', perfSide: 'DSP redirects and cost per redirect, day by day. The learning days cost more; the optimised phase brings the cost down.',
     before: 'Before the campaign', during: 'During the campaign', change: 'Change',
     perDay: v => `${v} / day`, overDays: n => `${n}-day average`, noBaseline: 'No reliable baseline before launch',
     noBaselineSub: 'The release and the campaign started together, or the track was barely streamed before.',
     streamsWaiting: 'Streams tracking is switched on. Daily figures appear here within 48 hours.',
     streamsLag: d => `Streams come from the public Spotify counter, available with about two days' delay (latest: ${d}).`,
-    sStreams: 'Streams / day', sViews: 'Content views / day', sCpv: 'Cost per view',
+    sStreams: 'Streams / day', sViews: 'DSP redirects / day', sCpv: 'Cost per redirect',
     campaignBand: 'Campaign', today: 'today, in progress',
     periodTitle: 'The numbers', periodSide: 'Since launch against the last 7 full days: the gap shows the effect of the optimisation.',
     colTotal: 'Since launch', col7: 'Last 7 days', colDay: 'Per day (7-day avg)',
     phasesTitle: 'Explore / Scale', phasesSide: 'Explore tests several creatives; Scale amplifies the winners only.',
     on: 'Running', paused: 'Paused',
-    adsTitle: 'Winning ads', adsSide: 'Creatives with enough spend to be judged, ranked by cost per view. Ads tested then cut are not shown.',
-    winner: n => `Winner #${n}`, results: 'Content views', viewAd: 'View the ad',
-    ctyTitle: 'Top countries', ctySide: 'Where the content views come from.',
+    adsTitle: 'Winning ads', adsSide: 'Ranked by redirects gained: low cost and volume together. Only ads above the campaign average; ads cut during the test are not shown.',
+    winner: n => `Winner #${n}`, results: 'DSP redirects', viewAd: 'View the ad', gain: 'Gain vs avg.',
+    ctyTitle: 'Top countries', ctySide: 'Where the DSP redirects come from, with the cost per redirect against the campaign average.',
+    lo: 'cheaper than average', eq: 'around the average', hi: 'more expensive', avgIs: v => `campaign average ${v}`, share: 'of redirects',
+    stageTitle: 'Where the campaign stands', stageSide: 'Our method in five steps. Steps 2 and 3 run continuously from day one.',
+    tagNow: 'Now', tagAlways: 'Always on', tagNext: 'Next', tagDone: 'Done',
+    steps: [['Test', 'Several creatives on a fixed budget. One question for each: does it send listeners to the track?'],
+      ['Route', 'Our own listening links send each listener to their platform, country by country.'],
+      ['Learn', 'Each redirect goes back to Meta, which learns who really reaches the track, not who just clicks.'],
+      ['Scale', 'Only the winning creatives get more budget, stepped up while the cost holds.'],
+      ['Algorithm', 'Saves, repeats and playlist adds are what platforms reward: the algorithm takes over.']],
+    phaseNow: 'Current phase', phaseExplore: 'The whole budget is still testing creatives. Scale starts once the winners are confirmed.',
+    phaseScale: 'The winners are being amplified.', colExplore: 'Explore', colScale: 'Scale', perPhase: 'DSP redirects · cost',
     journalTitle: 'Daily log', date: 'Date', streams: 'Streams',
-    fnViews: 'Content views = people who click through from the ad to the track on their streaming platform.',
+    fnViews: 'DSP redirect = a person who clicks from the ad through to the track on their streaming platform (Spotify, Apple Music, Deezer…).',
     fnData: 'Meta publishes its figures with a few hours\' delay and adjusts the last 2–3 days (attribution). Today\'s figures are partial.',
     fnStreams: 'Streams are observed, not attributed: radio, playlists, press or a trend can move them too.',
     goneTitle: 'Link inactive', gone: 'This tracking link is no longer active. Ask your 129 contact for a new one.',
@@ -246,20 +287,40 @@ const I18N = {
     stale: t => `Couldn't refresh. Showing the data from ${t}.`,
     noData: 'The campaign has not delivered yet. Figures appear here from the first impressions.',
     md: [
-      ['01 · What we measure', [
-        'Every result in this report is a <b>content view</b>: a person who clicked the ad, reached the listening page and clicked through to a streaming platform. Not an impression, not a like: a qualified listener brought to the door of the track.',
+      ['measure', '01 · What we measure', [
+        'Every result in this report is a <b>DSP redirect</b>: a person who clicked the ad, reached the listening page and went on to the track on their streaming platform (Spotify, Apple Music, Deezer…). Not an impression, not a like: a listener brought to the door of the track.',
         'This is the signal we steer every day, because it is the closest one to a real listen that the ad platform can measure.']],
-      ['02 · Explore / Scale', [
+      ['method', '02 · Our method, in five steps', [
+        '<b>1 · Test.</b> Several creatives compete on a fixed budget, with one question for each: does it send listeners to the track?',
+        '<b>2 · Route.</b> Our own listening links send each listener to their platform, country by country, with the services that matter most in each market first.',
+        '<b>3 · Learn.</b> Each redirect goes back to Meta, so delivery learns who really reaches the track rather than who just clicks. The platforms also receive more context on the listeners who arrive, which helps them recommend the track next.',
+        '<b>4 · Scale.</b> Only the creatives that convert get more budget, stepped up as long as the cost holds.',
+        '<b>5 · Algorithm.</b> Listeners then come back from their own sources (library, playlists, saves). That is what pushes the platforms to widen recommendation: on our campaigns, 38% of streams come from this algorithmic effect on average, on top of the listens the ads generate directly.',
+        'Steps 2 and 3 run continuously from day one. The banner on this page shows where the campaign stands. More on <a href="https://129agency.com/#stack" target="_blank" rel="noopener">129agency.com</a>.']],
+      ['phases', '03 · Explore / Scale', [
         'Each campaign runs in two stages. <b>Explore</b> is a test bench: several creatives compete on a test budget to find what actually works, not what we assume. Costs are structurally higher there: that is the price of learning.',
-        '<b>Scale</b> is the amplification: only the winning creatives are duplicated, as they are, to raise the budget without losing their delivery history. A creative that is expensive in Explore and then cut is not a failure: it is the selection doing its job.']],
-      ['03 · Reading the cost per view', [
-        'Cost per view = spend ÷ content views. It moves with the genre, the market, the advertising season and the track itself, so we read it as a trend: the first days are the most expensive, then the cost comes down as delivery learns who responds.',
+        '<b>Scale</b> is the amplification: only the winning creatives are duplicated, as they are, to raise the budget without losing their delivery history. A creative that is expensive in Explore and then cut is not a failure: it is the selection doing its job.',
+        'When both stages run, the daily log shows each one separately.']],
+      ['cost', '04 · Reading the cost per redirect', [
+        'Cost per redirect = spend ÷ DSP redirects. It moves with the genre, the market, the advertising season and the track itself, so we read it as a trend: the first days are the most expensive, then the cost comes down as delivery learns who responds.',
         'We hold internal benchmarks built across our whole catalogue. They are working references to decide fast and always on the same criteria, not guarantees.']],
-      ['04 · The decision cycle', [
+      ['cycle', '05 · The decision cycle', [
         'Decisions are taken in 72-hour windows, only on creatives that have spent enough to be judged. At each cycle, the losers are cut and the winners move to Scale. Discipline over intuition: the budget stays on what performs.']],
-      ['05 · Streams × ads', [
-        'We put the daily streams of the track next to the campaign on the same timeline. What we look for: streams rising with the content views, and holding after delivery peaks, a sign that listeners save the track and that the platform\'s algorithm takes over.',
+      ['winners', '06 · How we pick the winning ads', [
+        'A low cost alone does not make a winner. We rank creatives by <b>redirects gained</b>: the redirects an ad brought in beyond what the same spend would have bought at the campaign\'s average cost. An ad at €0.17 on €15 of spend weighs less than an ad at €0.19 carrying €360 of budget.',
+        'Only ads above the campaign average are shown. While the campaign runs, ads cut during the test are left out.']],
+      ['streams', '07 · Streams × ads', [
+        'We put the daily streams of the track next to the campaign on the same timeline. What we look for: streams rising with the redirects, and holding after delivery peaks, a sign that listeners save the track and that the platform\'s algorithm takes over.',
         'We observe, we do not attribute. A stream has many possible sources (editorial playlists, radio, a trend, press), so the before / during comparison is a reading, not a calculation. Streams come from the public Spotify counter, with about two days\' delay.']],
+      ['glossary', '08 · Glossary', null, [
+        ['g-spend', 'Spend', 'What was actually spent on Meta, excluding our fees.'],
+        ['g-views', 'DSP redirects', 'People sent from the ad to the track on their streaming platform.'],
+        ['g-cpv', 'Cost per redirect', 'Spend ÷ DSP redirects. The figure we steer.'],
+        ['g-reach', 'Reach', 'Unique people who saw at least one ad.'],
+        ['g-impr', 'Impressions', 'Number of times the ads were shown.'],
+        ['g-cpm', 'CPM', 'Cost of 1,000 impressions: the price of attention in the market.'],
+        ['g-ctr', 'CTR', 'Link clicks ÷ impressions: how well the creatives catch attention.'],
+        ['g-freq', 'Frequency', 'Impressions ÷ reach: how many times, on average, one person saw the ads.']]],
     ],
   },
   fr: {
@@ -267,28 +328,38 @@ const I18N = {
     kicker: 'Suivi de campagne', live: 'En diffusion', off: 'Désactivée', ended: 'Terminée', scheduled: 'Programmée',
     day: (n, total) => total ? `Jour ${n} / ${total}` : `Jour ${n}`,
     since: d => `Depuis le ${d}`, updated: t => `Mis à jour à ${t}`, every5: 'actualisé toutes les 5 min',
-    spend: 'Dépense totale', spendShort: 'Dépense', views: 'Vues de contenu', viewsSub: 'clics jusqu\'au titre sur une plateforme de streaming',
-    cpv: 'Coût par vue', reach: 'Portée', impressions: 'Impressions', cpm: 'CPM', ctr: 'CTR', cpc: 'CPC', frequency: 'Fréquence',
+    spend: 'Dépense totale', spendShort: 'Dépense', views: 'Redirections DSP', viewsSub: 'personnes envoyées de la pub vers le titre sur Spotify, Apple Music, Deezer…',
+    cpv: 'Coût par redirection', cpvSub: 'dépense ÷ redirections DSP', more: 'Voir la méthodologie', reach: 'Portée', impressions: 'Impressions', cpm: 'CPM', ctr: 'CTR', cpc: 'CPC', frequency: 'Fréquence',
     reachSub: 'personnes uniques touchées', cpmSub: 'coût pour 1 000 impressions', ctrSub: 'clics sur le lien / impressions', freqSub: 'vues moyennes par personne',
     budget: 'Budget', spentOf: (s, b) => `${s} dépensés sur ${b}`, projEnd: d => `Au rythme actuel, le budget tient jusqu'au ${d} environ.`, endsOn: d => `Fin prévue : ${d}.`,
     streamsTitle: 'Streams × ads', streamsSide: 'Streams Spotify quotidiens du titre, lus en regard de la campagne. Même axe du temps, une échelle par graphique.',
-    perfTitle: 'Performance quotidienne', perfSide: 'Vues de contenu et coût par vue, jour par jour. Les jours d\'apprentissage coûtent plus cher ; la phase optimisée fait baisser le coût.',
+    perfTitle: 'Performance quotidienne', perfSide: 'Redirections DSP et coût par redirection, jour par jour. Les jours d\'apprentissage coûtent plus cher ; la phase optimisée fait baisser le coût.',
     before: 'Avant la campagne', during: 'Pendant la campagne', change: 'Évolution',
     perDay: v => `${v} / jour`, overDays: n => `moyenne sur ${n} jours`, noBaseline: 'Pas de référence fiable avant le lancement',
     noBaselineSub: 'La sortie et la campagne ont démarré ensemble, ou le titre était très peu écouté avant.',
     streamsWaiting: 'Le suivi des streams est activé. Les chiffres quotidiens apparaissent ici sous 48 heures.',
     streamsLag: d => `Streams issus du compteur public Spotify, disponibles avec environ deux jours de décalage (dernier relevé : ${d}).`,
-    sStreams: 'Streams / jour', sViews: 'Vues de contenu / jour', sCpv: 'Coût par vue',
+    sStreams: 'Streams / jour', sViews: 'Redirections DSP / jour', sCpv: 'Coût par redirection',
     campaignBand: 'Campagne', today: 'aujourd\'hui, en cours',
     periodTitle: 'Les chiffres', periodSide: 'Depuis le lancement face aux 7 derniers jours complets : l\'écart montre l\'effet de l\'optimisation.',
     colTotal: 'Depuis le lancement', col7: '7 derniers jours', colDay: 'Par jour (moy. 7 j)',
     phasesTitle: 'Explore / Scale', phasesSide: 'Explore teste plusieurs créas ; Scale n\'amplifie que les gagnantes.',
     on: 'En cours', paused: 'En pause',
-    adsTitle: 'Créas gagnantes', adsSide: 'Créas ayant assez dépensé pour être jugées, classées par coût par vue. Les créas testées puis coupées ne sont pas affichées.',
-    winner: n => `Gagnante #${n}`, results: 'Vues de contenu', viewAd: 'Voir la pub',
-    ctyTitle: 'Meilleurs pays', ctySide: 'D\'où viennent les vues de contenu.',
+    adsTitle: 'Créas gagnantes', adsSide: 'Classées par redirections gagnées : coût bas et volume à la fois. Seules les créas au-dessus de la moyenne ; les créas coupées pendant le test ne sont pas affichées.',
+    winner: n => `Gagnante #${n}`, results: 'Redirections DSP', viewAd: 'Voir la pub', gain: 'Gain vs moyenne',
+    ctyTitle: 'Meilleurs pays', ctySide: 'D\'où viennent les redirections DSP, avec le coût par redirection face à la moyenne de la campagne.',
+    lo: 'moins cher que la moyenne', eq: 'dans la moyenne', hi: 'plus cher', avgIs: v => `moyenne de la campagne ${v}`, share: 'des redirections',
+    stageTitle: 'Où en est la campagne', stageSide: 'Notre méthode en cinq étapes. Les étapes 2 et 3 tournent en continu dès le premier jour.',
+    tagNow: 'En cours', tagAlways: 'En continu', tagNext: 'À venir', tagDone: 'Fait',
+    steps: [['Tester', 'Plusieurs créas sur un budget fixe. Une seule question pour chacune : envoie-t-elle des auditeurs vers le titre ?'],
+      ['Router', 'Nos propres liens d\'écoute envoient chaque auditeur vers sa plateforme, pays par pays.'],
+      ['Apprendre', 'Chaque redirection remonte à Meta, qui apprend qui va vraiment jusqu\'au titre, pas seulement qui clique.'],
+      ['Scaler', 'Seules les créas gagnantes reçoivent plus de budget, par paliers, tant que le coût tient.'],
+      ['Algorithme', 'Sauvegardes, réécoutes, ajouts en playlist : c\'est ce que les plateformes récompensent, l\'algorithme prend le relais.']],
+    phaseNow: 'Phase en cours', phaseExplore: 'Tout le budget sert encore à tester les créas. Le Scale démarre une fois les gagnantes confirmées.',
+    phaseScale: 'Les créas gagnantes sont amplifiées.', colExplore: 'Explore', colScale: 'Scale', perPhase: 'Redirections · coût',
     journalTitle: 'Journal quotidien', date: 'Date', streams: 'Streams',
-    fnViews: 'Vues de contenu = personnes qui cliquent depuis la pub jusqu\'au titre sur leur plateforme de streaming.',
+    fnViews: 'Redirection DSP = une personne qui clique depuis la pub jusqu\'au titre sur sa plateforme de streaming (Spotify, Apple Music, Deezer…).',
     fnData: 'Meta publie ses chiffres avec quelques heures de retard et réajuste les 2-3 derniers jours (attribution). Les chiffres du jour sont partiels.',
     fnStreams: 'Les streams sont observés, pas attribués : radio, playlists, presse ou une tendance peuvent aussi les faire bouger.',
     goneTitle: 'Lien inactif', gone: 'Ce lien de suivi n\'est plus actif. Demande un nouveau lien à ton contact 129.',
@@ -296,20 +367,40 @@ const I18N = {
     stale: t => `Actualisation impossible. Données affichées : ${t}.`,
     noData: 'La campagne n\'a pas encore diffusé. Les chiffres apparaissent ici dès les premières impressions.',
     md: [
-      ['01 · Ce que nous mesurons', [
-        'Chaque résultat de ce rapport est une <b>vue de contenu</b> : une personne qui a cliqué sur la publicité, atteint la page d\'écoute et cliqué vers une plateforme de streaming. Ni une impression, ni un like : un auditeur qualifié amené à la porte du titre.',
+      ['measure', '01 · Ce que nous mesurons', [
+        'Chaque résultat de ce rapport est une <b>redirection DSP</b> : une personne qui a cliqué sur la publicité, atteint la page d\'écoute et continué jusqu\'au titre sur sa plateforme de streaming (Spotify, Apple Music, Deezer…). Ni une impression, ni un like : un auditeur amené à la porte du titre.',
         'C\'est le signal que nous pilotons chaque jour, parce que c\'est le plus proche d\'une écoute réelle que la plateforme publicitaire sache mesurer.']],
-      ['02 · Explore / Scale', [
+      ['method', '02 · Notre méthode, en cinq étapes', [
+        '<b>1 · Tester.</b> Plusieurs créas en concurrence sur un budget fixe, avec une seule question pour chacune : envoie-t-elle des auditeurs vers le titre ?',
+        '<b>2 · Router.</b> Nos propres liens d\'écoute envoient chaque auditeur vers sa plateforme, pays par pays, en mettant en avant les services qui comptent sur chaque marché.',
+        '<b>3 · Apprendre.</b> Chaque redirection remonte à Meta : la diffusion apprend qui va vraiment jusqu\'au titre, plutôt que qui clique. Les plateformes reçoivent aussi plus de contexte sur les auditeurs qui arrivent, ce qui les aide à recommander le titre ensuite.',
+        '<b>4 · Scaler.</b> Seules les créas qui convertissent reçoivent plus de budget, par paliers, tant que le coût tient.',
+        '<b>5 · Algorithme.</b> Les auditeurs reviennent ensuite depuis leurs propres sources (bibliothèque, playlists, sauvegardes). C\'est ce qui pousse les plateformes à élargir la recommandation : sur nos campagnes, 38 % des streams viennent en moyenne de cet effet algorithmique, en plus des écoutes générées directement par les pubs.',
+        'Les étapes 2 et 3 tournent en continu dès le premier jour. Le bandeau de cette page montre où en est la campagne. Plus de détails sur <a href="https://129agency.com/#stack" target="_blank" rel="noopener">129agency.com</a>.']],
+      ['phases', '03 · Explore / Scale', [
         'Chaque campagne vit en deux temps. <b>Explore</b> est un banc d\'essai : plusieurs créas en concurrence sur un budget de test, pour identifier ce qui fonctionne réellement, pas ce qu\'on suppose. Les coûts y sont structurellement plus élevés : c\'est le prix de l\'apprentissage.',
-        '<b>Scale</b> est l\'amplification : seules les créas gagnantes y sont dupliquées, à l\'identique, pour monter en budget sans perdre leur historique de diffusion. Une créa coûteuse en Explore puis coupée n\'est pas un échec : c\'est le tri qui fait son travail.']],
-      ['03 · Lire le coût par vue', [
-        'Coût par vue = dépense ÷ vues de contenu. Il varie avec le genre, le marché, la saison publicitaire et le titre lui-même : nous le lisons comme une tendance. Les premiers jours sont les plus chers, puis le coût baisse à mesure que la diffusion apprend qui répond.',
+        '<b>Scale</b> est l\'amplification : seules les créas gagnantes y sont dupliquées, à l\'identique, pour monter en budget sans perdre leur historique de diffusion. Une créa coûteuse en Explore puis coupée n\'est pas un échec : c\'est le tri qui fait son travail.',
+        'Quand les deux phases tournent, le journal quotidien les montre séparément.']],
+      ['cost', '04 · Lire le coût par redirection', [
+        'Coût par redirection = dépense ÷ redirections DSP. Il varie avec le genre, le marché, la saison publicitaire et le titre lui-même : nous le lisons comme une tendance. Les premiers jours sont les plus chers, puis le coût baisse à mesure que la diffusion apprend qui répond.',
         'Nous tenons des références internes calibrées sur l\'ensemble de notre catalogue. Ce sont des repères de travail pour décider vite et toujours sur les mêmes critères, pas des garanties.']],
-      ['04 · Le cycle de décision', [
+      ['cycle', '05 · Le cycle de décision', [
         'Les décisions se prennent par fenêtres de 72 heures, uniquement sur des créas ayant assez dépensé pour être jugeables. À chaque cycle : les perdantes sont coupées, les gagnantes passent en Scale. La discipline prime sur l\'intuition : le budget reste sur ce qui performe.']],
-      ['05 · Streams × ads', [
-        'Nous plaçons les streams quotidiens du titre à côté de la campagne, sur le même axe du temps. Ce que nous cherchons : des streams qui montent avec les vues de contenu, et qui tiennent après les pics de diffusion, signe que les auditeurs sauvegardent le titre et que l\'algorithme de la plateforme prend le relais.',
+      ['winners', '06 · Comment on choisit les créas gagnantes', [
+        'Un coût bas ne suffit pas à faire une gagnante. Nous classons les créas par <b>redirections gagnées</b> : les redirections qu\'une pub a apportées en plus de ce qu\'aurait donné la même dépense au coût moyen de la campagne. Une pub à 0,17 € sur 15 € de dépense pèse moins qu\'une pub à 0,19 € qui porte 360 € de budget.',
+        'Seules les créas au-dessus de la moyenne de la campagne sont affichées. Tant que la campagne tourne, les créas coupées pendant le test sont écartées.']],
+      ['streams', '07 · Streams × ads', [
+        'Nous plaçons les streams quotidiens du titre à côté de la campagne, sur le même axe du temps. Ce que nous cherchons : des streams qui montent avec les redirections, et qui tiennent après les pics de diffusion, signe que les auditeurs sauvegardent le titre et que l\'algorithme de la plateforme prend le relais.',
         'Nous observons, nous n\'attribuons pas. Un stream a beaucoup de sources possibles (playlists éditoriales, radio, tendance, presse) : la comparaison avant / pendant est une lecture, pas un calcul. Les streams viennent du compteur public Spotify, avec environ deux jours de décalage.']],
+      ['glossary', '08 · Lexique', null, [
+        ['g-spend', 'Dépense', 'Ce qui a réellement été dépensé sur Meta, hors honoraires.'],
+        ['g-views', 'Redirections DSP', 'Personnes envoyées de la pub vers le titre sur leur plateforme de streaming.'],
+        ['g-cpv', 'Coût par redirection', 'Dépense ÷ redirections DSP. Le chiffre que nous pilotons.'],
+        ['g-reach', 'Portée', 'Personnes uniques ayant vu au moins une pub.'],
+        ['g-impr', 'Impressions', 'Nombre d\'affichages des pubs.'],
+        ['g-cpm', 'CPM', 'Coût de 1 000 impressions : le prix de l\'attention sur le marché.'],
+        ['g-ctr', 'CTR', 'Clics sur le lien ÷ impressions : la capacité des créas à accrocher.'],
+        ['g-freq', 'Fréquence', 'Impressions ÷ portée : combien de fois, en moyenne, une même personne a vu les pubs.']]],
     ],
   },
 };
@@ -338,13 +429,16 @@ const ratio = (a, b) => b ? a / b : null;
 const dfmt = (iso, o = { day: 'numeric', month: 'short' }) => iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString(loc(), { ...o, timeZone: 'UTC' }) : '—';
 const country = cc => { try { return new Intl.DisplayNames([loc()], { type: 'region' }).of(cc) || cc; } catch { return cc; } };
 const addDays = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+const info = (target) => `<button class="info" type="button" data-md="${target}" aria-label="${esc(t('more'))}" title="${esc(t('more'))}">i</button>`;
+const flag = cc => /^[A-Z]{2}$/.test(cc) ? `<img class="flag" src="/img/flags/${cc.toLowerCase()}.svg" alt="" width="24" height="18" onerror="this.remove()">` : '';
 
 function applyStatic() {
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-i]').forEach(el => { el.textContent = t(el.dataset.i); });
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
-  document.getElementById('md-body').innerHTML = I18N[LANG].md.map(([h, ps]) =>
-    `<section><h3>${esc(h)}</h3>${ps.map(p => `<p>${p}</p>`).join('')}</section>`).join('');
+  document.getElementById('md-body').innerHTML = I18N[LANG].md.map(([id, h, ps, gl]) =>
+    `<section id="md-${id}"><h3>${esc(h)}</h3>${(ps || []).map(p => `<p>${p}</p>`).join('')}${gl ? `<dl>${gl.map(([gid, term, def]) =>
+      `<dt id="${gid}">${esc(term)}</dt><dd data-for="${gid}">${esc(def)}</dd>`).join('')}</dl>` : ''}</section>`).join('');
 }
 
 function stateView(title, msg) {
@@ -404,18 +498,18 @@ function render() {
 
   const T = d.totals;
   const kpis = [
-    { k: t('spend'), v: money(T.spend, 0), hl: true },
-    { k: t('views'), v: nf(T.results), s: t('viewsSub') },
-    { k: t('cpv'), v: T.results ? money(T.spend / T.results, 2) : '—' },
-    { k: t('reach'), v: nf(T.reach), s: t('reachSub') },
-    { k: t('impressions'), v: nf(T.impressions) },
-    { k: t('cpm'), v: T.impressions ? money(T.spend / T.impressions * 1000, 2) : '—', s: t('cpmSub') },
-    { k: t('ctr'), v: T.impressions ? pct(T.link_clicks / T.impressions * 100) : '—', s: t('ctrSub') },
-    { k: t('frequency'), v: nf(T.frequency, 2), s: t('freqSub') },
+    { k: t('spend'), v: money(T.spend, 0), hl: true, g: 'g-spend' },
+    { k: t('views'), v: nf(T.results), s: t('viewsSub'), g: 'g-views' },
+    { k: t('cpv'), v: T.results ? money(T.spend / T.results, 2) : '—', s: t('cpvSub'), g: 'g-cpv' },
+    { k: t('reach'), v: nf(T.reach), s: t('reachSub'), g: 'g-reach' },
+    { k: t('impressions'), v: nf(T.impressions), g: 'g-impr' },
+    { k: t('cpm'), v: T.impressions ? money(T.spend / T.impressions * 1000, 2) : '—', s: t('cpmSub'), g: 'g-cpm' },
+    { k: t('ctr'), v: T.impressions ? pct(T.link_clicks / T.impressions * 100) : '—', s: t('ctrSub'), g: 'g-ctr' },
+    { k: t('frequency'), v: nf(T.frequency, 2), s: t('freqSub'), g: 'g-freq' },
   ];
 
   let html = `<section class="kpis" aria-label="KPIs">${kpis.map(x => `
-    <div class="kpi${x.hl ? ' hl' : ''}"><span class="lbl">${esc(x.k)}</span><div><div class="v num">${esc(x.v)}</div>${x.s ? `<p class="s">${esc(x.s)}</p>` : ''}</div></div>`).join('')}</section>`;
+    <div class="kpi${x.hl ? ' hl' : ''}"><span class="lbl">${esc(x.k)}${info(x.g)}</span><div><div class="v num">${esc(x.v)}</div>${x.s ? `<p class="s">${esc(x.s)}</p>` : ''}</div></div>`).join('')}</section>`;
 
   if (d.pacing) {
     const p = d.pacing, share = Math.min(100, p.spent / p.budget * 100);
@@ -426,6 +520,7 @@ function render() {
     </section>`;
   }
 
+  html += stageSection();
   html += chartsSection();
   html += periodSection();
   html += phasesSection();
@@ -435,6 +530,29 @@ function render() {
 
   document.getElementById('main').innerHTML = html;
   drawCharts();
+}
+
+// ---------- où en est la campagne ----------
+function stageSection() {
+  const now = DATA.phase_now;
+  if (!now) return '';
+  // Explore : 1 en cours ; Scale : 1 fait, 4 en cours ; terminée : tout fait. 2 et 3 : en continu.
+  const state = i => now === 'ended' ? 'done'
+    : (i === 1 || i === 2) ? 'always'
+    : i === 0 ? (now === 'Scale' ? 'done' : 'now')
+    : i === 3 ? (now === 'Scale' ? 'now' : 'next') : 'next';
+  const tag = { now: t('tagNow'), always: t('tagAlways'), next: t('tagNext'), done: t('tagDone') };
+  return `<section class="sec px" id="stage">
+    <div class="sec-h"><h2>${esc(t('stageTitle'))}${info('md-method')}</h2><p class="side">${esc(t('stageSide'))}</p></div>
+    <div class="stage">${I18N[LANG].steps.map(([h, p], i) => { const st = state(i); return `<div class="step ${st}"${st === 'now' ? ' aria-current="step"' : ''}>
+      <span class="n">0${i + 1}</span><h3>${esc(h)}</h3><span class="tag">${esc(tag[st])}</span><p>${esc(p)}</p></div>`; }).join('')}</div>
+  </section>`;
+}
+
+function phaseNote() {
+  const now = DATA.phase_now;
+  if (DATA.phase_split || !(now === 'Explore' || now === 'Scale')) return '';
+  return `<p class="phase-note"><span class="tag">${esc(t('phaseNow'))} · ${esc(now)}</span><span>${esc(now === 'Explore' ? t('phaseExplore') : t('phaseScale'))}</span>${info('md-phases')}</p>`;
 }
 
 // ---------- streams × ads ----------
@@ -448,7 +566,8 @@ function timeline() {
   const st = Object.fromEntries((hasStreams ? s.days : []).map(r => [r.date, r.streams]));
   return out.map(date => {
     const r = ad[date];
-    return { date, streams: st[date] ?? null, views: r ? r.results : (date >= d.campaign.start_date ? 0 : null), spend: r ? r.spend : 0, cpv: r && r.results ? r.spend / r.results : null };
+    return { date, streams: st[date] ?? null, views: r ? r.results : (date >= d.campaign.start_date ? 0 : null), spend: r ? r.spend : 0, cpv: r && r.results ? r.spend / r.results : null,
+      ex: r?.explore || null, sc: r?.scale || null };
   });
 }
 
@@ -466,11 +585,12 @@ function chartsSection() {
     </div>`;
   }
   return `<section class="sec px" id="charts">
-    <div class="sec-h"><h2>${esc(hasStreams ? t('streamsTitle') : t('perfTitle'))}</h2><p class="side">${esc(hasStreams ? t('streamsSide') : t('perfSide'))}</p></div>
+    <div class="sec-h"><h2>${esc(hasStreams ? t('streamsTitle') : t('perfTitle'))}${info(hasStreams ? 'md-streams' : 'md-cost')}</h2><p class="side">${esc(hasStreams ? t('streamsSide') : t('perfSide'))}</p></div>
+    ${phaseNote()}
     ${up}
     <div class="readout" id="readout" aria-live="polite"></div>
     ${hasStreams ? `<div class="chart"><div class="chart-h"><span class="lbl"><i style="background:var(--ink)"></i>${esc(t('sStreams'))}</span><span class="lbl note" id="mx-streams"></span></div><svg id="c-streams" role="img" aria-label="${esc(t('sStreams'))}"></svg></div>` : ''}
-    <div class="chart"><div class="chart-h"><span class="lbl"><i style="background:var(--blue)"></i>${esc(t('sViews'))}</span><span class="lbl note" id="mx-views"></span></div><svg id="c-views" role="img" aria-label="${esc(t('sViews'))}"></svg></div>
+    <div class="chart"><div class="chart-h"><span class="lbl">${d.phase_split ? `<i style="background:var(--blue)"></i>${esc(t('colExplore'))} &nbsp; <i style="background:var(--ink)"></i>${esc(t('colScale'))} · ` : '<i style="background:var(--blue)"></i>'}${esc(t('sViews'))}</span><span class="lbl note" id="mx-views"></span></div><svg id="c-views" role="img" aria-label="${esc(t('sViews'))}"></svg></div>
     <div class="chart"><div class="chart-h"><span class="lbl"><i style="background:var(--ink);height:2px;vertical-align:3px"></i>${esc(t('sCpv'))}</span><span class="lbl note" id="mx-cpv"></span></div><svg id="c-cpv" role="img" aria-label="${esc(t('sCpv'))}"></svg></div>
     ${s && s.status === 'waiting' ? `<p class="legend-note">${esc(t('streamsWaiting'))}</p>` : ''}
     ${hasStreams && s.latest ? `<p class="legend-note">${esc(t('streamsLag', dfmt(s.latest)))}</p>` : ''}
@@ -518,7 +638,15 @@ function drawCharts() {
       const partial = r.date >= DATA.today;
       if (kind === 'bars' && v != null && v > 0) {
         const h = Math.max(1, v / max * ih);
-        g += `<rect x="${(x - bw / 2).toFixed(1)}" y="${(top + ih - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${color}" ${partial ? 'fill-opacity=".35"' : ''}${i === ACTIVE ? ' stroke="var(--ink)" stroke-width="1.5"' : ''}/>`;
+        const op = partial ? ' fill-opacity=".35"' : '';
+        if (key === 'views' && DATA.phase_split && (r.ex || r.sc)) {
+          // Explore en bas (bleu), Scale au-dessus (encre)
+          const he = (r.ex?.results || 0) / max * ih, hs = (r.sc?.results || 0) / max * ih;
+          if (he > 0) g += `<rect x="${(x - bw / 2).toFixed(1)}" y="${(top + ih - he).toFixed(1)}" width="${bw.toFixed(1)}" height="${he.toFixed(1)}" fill="var(--blue)"${op}/>`;
+          if (hs > 0) g += `<rect x="${(x - bw / 2).toFixed(1)}" y="${(top + ih - he - hs).toFixed(1)}" width="${bw.toFixed(1)}" height="${hs.toFixed(1)}" fill="var(--ink)"${op}/>`;
+          if (i === ACTIVE) g += `<rect x="${(x - bw / 2).toFixed(1)}" y="${(top + ih - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+        } else
+        g += `<rect x="${(x - bw / 2).toFixed(1)}" y="${(top + ih - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${color}" ${op}${i === ACTIVE ? ' stroke="var(--ink)" stroke-width="1.5"' : ''}/>`;
         if (showVals) g += `<text x="${x.toFixed(1)}" y="${(top + ih - h - 4).toFixed(1)}" text-anchor="middle">${esc(compact(v))}</text>`;
       }
       if (kind === 'line' && v != null) {
@@ -554,6 +682,7 @@ function drawCharts() {
   if (DATA.streams?.days?.length) parts.push(`${t('streams')} <b class="num">${r.streams == null ? '—' : nf(r.streams)}</b>`);
   parts.push(`${t('views')} <b class="num">${r.views == null ? '—' : nf(r.views)}</b>`);
   parts.push(`${t('cpv')} <b class="num">${r.cpv == null ? '—' : money(r.cpv, 2)}</b>`);
+  if (DATA.phase_split) for (const [lab, x] of [[t('colExplore'), r.ex], [t('colScale'), r.sc]]) if (x && x.results) parts.push(`${esc(lab)} <b class="num">${nf(x.results)} · ${money(x.spend / x.results, 2)}</b>`);
   if (r.spend) parts.push(`${t('spendShort')} <b class="num">${money(r.spend, 0)}</b>`);
   document.getElementById('readout').innerHTML = `<strong>${esc(dfmt(r.date, { weekday: 'short', day: 'numeric', month: 'short' }))}${r.date >= DATA.today ? ` · <span class="lbl">${esc(t('today'))}</span>` : ''}</strong>${parts.map(p => `<span>${p}</span>`).join('')}`;
 }
@@ -589,7 +718,7 @@ function phasesSection() {
   const ps = DATA.phases || [];
   if (ps.length < 2) return '';
   return `<section class="sec px">
-    <div class="sec-h"><h2>${esc(t('phasesTitle'))}</h2><p class="side">${esc(t('phasesSide'))}</p></div>
+    <div class="sec-h"><h2>${esc(t('phasesTitle'))}${info('md-phases')}</h2><p class="side">${esc(t('phasesSide'))}</p></div>
     <div class="phases">${ps.map(p => `<div class="phase">
       <h3>${esc(p.label)}<span class="lbl" style="font-family:var(--mono);font-weight:500">${esc(p.on ? t('on') : t('paused'))}</span></h3>
       <dl><dt>${esc(t('spendShort'))}</dt><dd>${esc(money(p.spend, 0))}</dd>
@@ -604,13 +733,13 @@ function adsSection() {
   const ads = DATA.creatives || [];
   if (!ads.length) return '';
   return `<section class="sec px">
-    <div class="sec-h"><h2>${esc(t('adsTitle'))}</h2><p class="side">${esc(t('adsSide'))}</p></div>
+    <div class="sec-h"><h2>${esc(t('adsTitle'))}${info('md-winners')}</h2><p class="side">${esc(t('adsSide'))}</p></div>
     <div class="ads">${ads.map((a, i) => `<article class="ad">
       ${httpsOnly(a.thumbnail) ? `<img class="thumb" src="${esc(httpsOnly(a.thumbnail))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="thumb"></div>'}
       <div class="body">
         <span class="rank">${esc(t('winner', i + 1))}</span>
-        <p class="name" title="${esc(a.name)}">${esc(a.name)}</p>
-        <dl><dt>${esc(t('cpv'))}</dt><dd>${a.results ? esc(money(a.spend / a.results, 2)) : '—'}</dd>
+        ${a.name ? `<p class="name" title="${esc(a.name)}">${esc(a.name)}</p>` : ''}
+        <dl>${a.gain > 0 ? `<dt>${esc(t('gain'))}</dt><dd class="gain">+${esc(nf(a.gain))}</dd>` : ''}<dt>${esc(t('cpv'))}</dt><dd>${a.results ? esc(money(a.spend / a.results, 2)) : '—'}</dd>
         <dt>${esc(t('results'))}</dt><dd>${esc(nf(a.results))}</dd>
         <dt>${esc(t('ctr'))}</dt><dd>${a.impressions ? esc(pct(a.link_clicks / a.impressions * 100)) : '—'}</dd>
         <dt>${esc(t('spendShort'))}</dt><dd>${esc(money(a.spend, 0))}</dd></dl>
@@ -623,25 +752,34 @@ function countriesSection() {
   const cs = DATA.countries || [];
   if (!cs.length) return '';
   const max = Math.max(...cs.map(c => c.results), 1);
+  const total = DATA.totals?.results || 0, avg = DATA.avg_cpr;
+  // Pastille : coût par redirection du pays face à la moyenne de la campagne (±5 %).
+  const band = c => { if (!avg || !c.results) return 'eq'; const r = c.spend / c.results / avg - 1; return r <= -0.05 ? 'lo' : r >= 0.05 ? 'hi' : 'eq'; };
   return `<section class="sec px">
-    <div class="sec-h"><h2>${esc(t('ctyTitle'))}</h2><p class="side">${esc(t('ctySide'))}</p></div>
+    <div class="sec-h"><h2>${esc(t('ctyTitle'))}${info('g-cpv')}</h2><p class="side">${esc(t('ctySide'))}</p></div>
     <div>${cs.map(c => `<div class="cty">
-      <span>${esc(country(c.country))}</span>
+      <span class="who">${flag(c.country)}<span>${esc(country(c.country))}</span></span>
       <div class="track" aria-hidden="true"><div class="fill" style="width:${Math.max(2, c.results / max * 100).toFixed(1)}%"></div></div>
-      <span class="m"><b>${esc(nf(c.results))}</b> · ${c.results ? esc(money(c.spend / c.results, 2)) : '—'} · ${c.impressions ? esc(pct(c.link_clicks / c.impressions * 100)) : '—'} ${esc(t('ctr'))}</span>
+      <span class="m"><b>${esc(nf(c.results))}</b>${total ? ` · ${esc(nf(c.results / total * 100, 0))}${LANG === 'fr' ? ' %' : '%'}` : ''} · <i class="dot ${band(c)}" title="${esc(t(band(c)))}"></i>${c.results ? esc(money(c.spend / c.results, 2)) : '—'} · ${c.impressions ? esc(pct(c.link_clicks / c.impressions * 100)) : '—'} ${esc(t('ctr'))}</span>
     </div>`).join('')}</div>
+    ${avg ? `<div class="cty-legend"><span><i class="dot lo"></i>${esc(t('lo'))}</span><span><i class="dot eq"></i>${esc(t('eq'))}</span><span><i class="dot hi"></i>${esc(t('hi'))}</span><span>${esc(t('avgIs', money(avg, 2)))}</span></div>` : ''}
   </section>`;
 }
 
 function journalSection() {
   const rows = timeline().filter(r => r.date >= DATA.campaign.start_date).reverse();
   if (!rows.length) return '';
-  const hasStreams = DATA.streams?.days?.length;
+  const hasStreams = DATA.streams?.days?.length, split = DATA.phase_split;
+  const ph = x => x && x.results ? `${esc(nf(x.results))} · ${esc(money(x.spend / x.results, 2))}` : '<span class="note">—</span>';
   return `<section class="sec px">
-    <div class="sec-h"><h2>${esc(t('journalTitle'))}</h2></div>
-    <div class="journal scroll"><table class="tbl"><thead><tr><th>${esc(t('date'))}</th><th>${esc(t('spendShort'))}</th><th>${esc(t('views'))}</th><th>${esc(t('cpv'))}</th>${hasStreams ? `<th>${esc(t('streams'))}</th>` : ''}</tr></thead>
+    <div class="sec-h"><h2>${esc(t('journalTitle'))}${info('md-phases')}</h2></div>
+    ${phaseNote()}
+    <div class="journal scroll"><table class="tbl jt"><thead>
+    ${split ? `<tr><th></th><th></th><th></th><th></th><th class="grp" colspan="2">${esc(t('perPhase'))}</th>${hasStreams ? '<th></th>' : ''}</tr>` : ''}
+    <tr><th>${esc(t('date'))}</th><th>${esc(t('spendShort'))}</th><th>${esc(t('views'))}</th><th>${esc(t('cpv'))}</th>${split ? `<th>${esc(t('colExplore'))}</th><th>${esc(t('colScale'))}</th>` : ''}${hasStreams ? `<th>${esc(t('streams'))}</th>` : ''}</tr></thead>
     <tbody>${rows.map(r => `<tr><td>${esc(dfmt(r.date, { weekday: 'short', day: 'numeric', month: 'short' }))}${r.date >= DATA.today ? ' <span class="lbl note">·</span>' : ''}</td>
       <td>${esc(money(r.spend, 0))}</td><td>${r.views == null ? '—' : esc(nf(r.views))}</td><td>${r.cpv == null ? '—' : esc(money(r.cpv, 2))}</td>
+      ${split ? `<td>${ph(r.ex)}</td><td>${ph(r.sc)}</td>` : ''}
       ${hasStreams ? `<td>${r.streams == null ? '<span class="note">…</span>' : esc(nf(r.streams))}</td>` : ''}</tr>`).join('')}</tbody></table></div>
   </section>`;
 }
@@ -654,6 +792,19 @@ const dlg = document.getElementById('method');
 document.getElementById('open-method').addEventListener('click', () => dlg.showModal());
 document.getElementById('close-method').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+// ⓘ : ouvre la méthodologie à la bonne section et la fait clignoter
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('.info');
+  if (!b) return;
+  const id = b.dataset.md;
+  dlg.showModal();
+  const el = document.getElementById(id);
+  if (!el) return;
+  const marks = [el, ...document.querySelectorAll(`[data-for="${id}"]`)];
+  el.scrollIntoView({ block: 'center' });
+  marks.forEach(m => m.classList.add('flash'));
+  setTimeout(() => marks.forEach(m => m.classList.remove('flash')), 1400);
+});
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => DATA && drawCharts(), 120); });
 setInterval(() => { if (document.visibilityState === 'visible') load(); }, REFRESH_MS);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - LAST_OK > REFRESH_MS) load(); });

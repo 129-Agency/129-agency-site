@@ -25,6 +25,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const METRICS = 'spend,impressions,reach,frequency,cpm,inline_link_clicks,actions';
 const WINNERS = 4;
 const JUDGEABLE_SPEND = 10;   // une créa n'est jugée qu'à partir de 10 (devise du compte)
+const DAMPING_SPEND = 50;     // amortit le gain des créas peu diffusées (devise du compte)
 const TOP_COUNTRIES = 8;
 
 const CAMP_FIELDS = [
@@ -76,8 +77,8 @@ const https = (u) => (/^https:\/\//i.test(String(u || '')) ? String(u) : null);
 // Grandes vignettes si Meta accepte le modificateur, sinon les vignettes standard.
 async function creativesMeta(ids) {
   const one = async (id) => {
-    try { return await graph(id, { fields: 'id,preview_shareable_link,creative.thumbnail_width(600).thumbnail_height(600){thumbnail_url,image_url}' }); }
-    catch { return graph(id, { fields: 'id,preview_shareable_link,creative{thumbnail_url,image_url}' }).catch(() => ({ id })); }
+    try { return await graph(id, { fields: 'id,preview_shareable_link,creative.thumbnail_width(600).thumbnail_height(600){thumbnail_url,image_url,title,body}' }); }
+    catch { return graph(id, { fields: 'id,preview_shareable_link,creative{thumbnail_url,image_url,title,body}' }).catch(() => ({ id })); }
   };
   const rows = await Promise.all(ids.map(one));
   return Object.fromEntries(rows.map((r, i) => [ids[i], r]));
@@ -164,14 +165,18 @@ export default async function handler(req, res) {
         time_range: JSON.stringify({ since, until: today }),
         filtering: JSON.stringify([{ field: 'campaign.id', operator: 'IN', value: g.camps.map(c => c.id) }]),
       };
-      const [totals, daily, countries, ads, perCampaign] = await Promise.all([
+      const [totals, daily, countries, ads, perCampaign, adStatus] = await Promise.all([
         graph(`${g.act}/insights`, { ...scope, fields: METRICS }),
-        graph(`${g.act}/insights`, { ...scope, fields: `${METRICS},date_start`, time_increment: '1', limit: '500' }),
+        // Jour par jour ET par campagne : sert au total du jour et à la part Explore / Scale.
+        graph(`${g.act}/insights`, { ...scope, level: 'campaign', fields: `campaign_id,${METRICS},date_start`, time_increment: '1', limit: '500' }),
         graph(`${g.act}/insights`, { ...scope, fields: METRICS, breakdowns: 'country', limit: '250' }),
         graph(`${g.act}/insights`, { ...scope, level: 'ad', fields: `ad_id,ad_name,${METRICS}`, limit: '500' }),
         graph(`${g.act}/insights`, { ...scope, level: 'campaign', fields: `campaign_id,${METRICS}`, limit: '50' }),
+        // Statut des pubs : une créa coupée ne s'affiche pas en gagnante tant que la campagne tourne.
+        graph(`${g.act}/ads`, { filtering: scope.filtering, fields: 'id,effective_status', limit: '500' }).catch(() => null),
       ]);
-      return { totals: totals.data || [], daily: daily.data || [], countries: countries.data || [], ads: ads.data || [], perCampaign: perCampaign.data || [] };
+      return { totals: totals.data || [], daily: daily.data || [], countries: countries.data || [], ads: ads.data || [],
+        perCampaign: perCampaign.data || [], adStatus: adStatus ? adStatus.data || [] : null };
     };
     const [pulls, streams] = await Promise.all([
       // Le compte principal doit répondre ; un ancien compte illisible est ignoré.
@@ -189,12 +194,19 @@ export default async function handler(req, res) {
     t.frequency = t.reach ? t.impressions / t.reach : 0;
     t.cpm = t.impressions ? t.spend / t.impressions * 1000 : 0;
 
+    const campById = Object.fromEntries(camps.map(c => [c.id, c]));
     const byDay = {};
     for (const r of rows('daily')) {
-      const s = shape(r), d = (byDay[r.date_start] ||= { date: r.date_start, spend: 0, impressions: 0, link_clicks: 0, results: 0 });
+      const s = shape(r), d = (byDay[r.date_start] ||= { date: r.date_start, spend: 0, impressions: 0, link_clicks: 0, results: 0, by: {} });
       d.spend += s.spend; d.impressions += s.impressions; d.link_clicks += s.link_clicks; d.results += s.results;
+      const ph = phaseOf(campById[r.campaign_id]?.name);
+      const b = (d.by[ph] ||= { spend: 0, results: 0 });
+      b.spend += s.spend; b.results += s.results;
     }
-    const days = Object.values(byDay).sort((a, b) => a.date.localeCompare(b.date));
+    // Part Explore / Scale par jour, seulement quand les deux phases existent.
+    const split = ['Explore', 'Scale'].every(ph => Object.values(byDay).some(d => d.by[ph]));
+    const days = Object.values(byDay).sort((a, b) => a.date.localeCompare(b.date)).map(({ by, ...d }) =>
+      split ? { ...d, explore: by.Explore || { spend: 0, results: 0 }, scale: by.Scale || { spend: 0, results: 0 } } : d);
 
     const byCountry = {};
     for (const r of rows('countries')) {
@@ -222,18 +234,40 @@ export default async function handler(req, res) {
     const endDay = cf[F.campagne.endDate] || (stops.length === camps.length ? stops.at(-1) : null);
     const lastDay = status === 'ended' ? (days.at(-1)?.date || today) : today;
 
-    // Winning ads : créas jugeables (assez dépensé) au meilleur coût par résultat.
-    // Les créas testées puis coupées n'apparaissent pas.
+    // Créas gagnantes (règle d'Antoine, 09/12/2026) : coût bas ET volume. Classement par
+    // redirections gagnées = redirections obtenues − celles qu'aurait données la même dépense au
+    // coût moyen de la campagne. Amorti sur les petites dépenses : une créa à 15 € et 0,17 € ne
+    // passe pas devant une créa à 360 € et 0,19 €. Seules les créas au-dessus de la moyenne sont
+    // « gagnantes ». Tant que la campagne tourne, une créa coupée (en pause) n'apparaît pas.
+    const rate = t.spend ? t.results / t.spend : 0;
+    const statusRows = P.every(p => p.adStatus) ? P.flatMap(p => p.adStatus) : null;
+    const adOn = statusRows ? new Set(statusRows.filter(a => a.effective_status === 'ACTIVE').map(a => a.id)) : null;
     const adRows = (ads.data || []).map(r => ({ id: r.ad_id, name: r.ad_name, ...shape(r) })).filter(a => a.results > 0);
-    const judgeable = adRows.filter(a => a.spend >= JUDGEABLE_SPEND);
-    const winners = (judgeable.length ? judgeable.sort((a, b) => a.spend / a.results - b.spend / b.results)
-      : adRows.sort((a, b) => b.results - a.results)).slice(0, WINNERS);
+    for (const a of adRows) {
+      a.gain = a.results - a.spend * rate;
+      a.score = a.gain * a.spend / (a.spend + DAMPING_SPEND);
+    }
+    const running = camps.some(isOn);
+    const judgeable = adRows.filter(a => a.spend >= JUDGEABLE_SPEND && (!running || !adOn || adOn.has(a.id)));
+    const ahead = judgeable.filter(a => a.score > 0).sort((a, b) => b.score - a.score);
+    const winners = (ahead.length ? ahead : judgeable.sort((a, b) => b.score - a.score).slice(0, 1)).slice(0, WINNERS);
     step = 'creatives';
     const am = await creativesMeta(winners.map(a => a.id));
+    // Nom affiché : le nom de la pub, sauf un nom de fichier (« v26044gc0000… ») ; alors le
+    // titre ou la 1re ligne du texte de la pub, s'ils différencient les créas ; sinon rien.
+    const fileLike = (n) => !n || /^\S{16,}$/.test(n) || /\.(mp4|mov|jpe?g|png)$/i.test(n);
+    const firstLine = (x) => String(x || '').split('\n').map(l => l.trim()).find(Boolean) || '';
+    const label = Object.fromEntries(winners.map(a => {
+      const c = am[a.id]?.creative || {};
+      return [a.id, fileLike(a.name) ? firstLine(c.title || c.body).slice(0, 90) : a.name];
+    }));
+    const labels = Object.values(label).filter(Boolean);
+    const distinct = new Set(labels).size === labels.length;
     const creatives = winners.map(a => {
       const m = am[a.id] || {};
       return {
-        name: a.name || '',
+        name: (distinct || !fileLike(a.name)) ? label[a.id] || '' : '',
+        gain: Math.round(a.gain),
         thumbnail: https(m.creative?.image_url || m.creative?.thumbnail_url),
         preview: https(m.preview_shareable_link),
         spend: a.spend, results: a.results, impressions: a.impressions, link_clicks: a.link_clicks,
@@ -270,6 +304,11 @@ export default async function handler(req, res) {
       p.spend += s.spend; p.impressions += s.impressions; p.link_clicks += s.link_clicks; p.results += s.results;
     }
     const phases = Object.values(byPhase).sort((a, b) => String(a.start).localeCompare(String(b.start)));
+    // Phase en cours, pour le bandeau « où en est la campagne » : Scale dès qu'une Scale tourne.
+    const hasPh = (l) => byPhase[l] || camps.some(c => phaseOf(c.name) === l);
+    const onPh = (l) => camps.some(c => phaseOf(c.name) === l && isOn(c));
+    const phase_now = status === 'ended' ? 'ended' : onPh('Scale') ? 'Scale'
+      : (onPh('Explore') || hasPh('Explore')) ? (hasPh('Scale') && !onPh('Explore') ? 'Scale' : 'Explore') : null;
 
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     return res.status(200).json({
@@ -289,6 +328,9 @@ export default async function handler(req, res) {
       complete: complete.length ? { ...sum(complete), days: complete.length } : null,
       daily: days,
       phases: phases.length > 1 ? phases : [],
+      phase_now,
+      phase_split: split,
+      avg_cpr: t.results ? t.spend / t.results : null,
       countries: countries.list
         .filter(c => c.impressions > 0)
         .sort((a, b) => b.results - a.results || b.impressions - a.impressions)
