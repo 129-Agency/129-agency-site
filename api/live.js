@@ -102,6 +102,7 @@ export default async function handler(req, res) {
 
   const cf = rec.fields;
   const ids = metaIdList(cf).slice(0, 10);
+  let step = 'artwork';  // étape en cours, renvoyée (sans détail) si la page échoue
   const accountId = String(cf[F.campagne.metaAccount] || '').replace(/^act_/, '').trim();
 
   try {
@@ -130,6 +131,7 @@ export default async function handler(req, res) {
     }
 
     const act = `act_${accountId}`;
+    step = 'campaigns';
     const [account, metas] = await Promise.all([
       // Compte en revue ou restreint : on continue avec la devise Airtable plutôt que d'échouer.
       graph(act, { fields: 'currency,timezone_name' }).catch(() => ({ currency: String(cf[F.campagne.currency] || '') })),
@@ -152,6 +154,7 @@ export default async function handler(req, res) {
       filtering: JSON.stringify([{ field: 'campaign.id', operator: 'IN', value: campIds }]),
     };
 
+    step = 'insights';
     const [totals, daily, countries, ads, perCampaign, streams] = await Promise.all([
       graph(`${act}/insights`, { ...scope, fields: METRICS }),
       graph(`${act}/insights`, { ...scope, fields: `${METRICS},date_start`, time_increment: '1', limit: '500' }),
@@ -191,6 +194,7 @@ export default async function handler(req, res) {
     const judgeable = adRows.filter(a => a.spend >= JUDGEABLE_SPEND);
     const winners = (judgeable.length ? judgeable.sort((a, b) => a.spend / a.results - b.spend / b.results)
       : adRows.sort((a, b) => b.results - a.results)).slice(0, WINNERS);
+    step = 'creatives';
     const am = await creativesMeta(winners.map(a => a.id));
     const creatives = winners.map(a => {
       const m = am[a.id] || {};
@@ -254,7 +258,9 @@ export default async function handler(req, res) {
     });
   } catch (e) {
     // Détail dans les logs Vercel uniquement : la route est publique.
-    console.error('[live]', rec.id, e.message);
-    return res.status(502).json({ error: 'unavailable' });
+    // Code Meta et étape seulement : assez pour diagnostiquer (190 = token, 200/272 = accès
+    // au compte, 100 = paramètre), rien du message brut.
+    console.error('[live]', rec.id, step, e.message);
+    return res.status(502).json({ error: 'unavailable', step, code: e.metaCode ? `meta_${e.metaCode}` : 'other' });
   }
 }
