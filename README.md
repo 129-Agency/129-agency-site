@@ -19,7 +19,9 @@ Même projet Vercel que le site : un seul jeu de variables d'environnement.
 | `/internal-tools/fanlink` | Generator V2 : prompt Lovable, réécriture Airtable, création Meta en pause, liens formulaire client | Mot de passe `TOOLS_PASSWORD` |
 | `/internal-tools/ads` | Ads Dashboard (sources 129 et CR2) | Mot de passe `TOOLS_PASSWORD` |
 | `/onboarding?k=…` | Formulaire client (anglais), un lien par client | Jeton du client |
-| `/client-report?…&sig=…` | Rapport client en lecture seule | Lien signé |
+| `/client-report?…&sig=…` | Ancien rapport client (IDs figés dans l'URL), remplacé par `/live` | Lien signé |
+| `/internal-tools/live` | Création / copie / coupure des liens live clients | Mot de passe `TOOLS_PASSWORD` |
+| `/live/<artiste-titre>/<token>` | Suivi live client (charte 129, EN/FR) | Jeton de la campagne |
 | `/api/*` | Fonctions serveur | Mot de passe, jeton client ou jeton d'upload signé |
 
 Mail « New submission » : à chaque formulaire d'onboarding clôturé, `/api/onboarding-finish` envoie à Antoine et Sacha (`NOTIFY_EMAILS`) un récap complet relu dans Airtable (client, track, campagne, fichiers, notes, liens Airtable / Drive / generator). Transport : l'application Apps Script de `tools/google-apps-script/` (MailApp). Un échec est noté dans la Campagne, jamais montré au client.
@@ -33,6 +35,17 @@ Vidéos déposées : 50 secondes max (pas de clips complets), durée lue dans le
 Variables d'environnement : voir `.env.example`. Aucun secret dans le repo.
 Le mot de passe d'accès (`TOOLS_PASSWORD`) et la clé de signature sont volontairement séparés : un lien client signé ne permet pas de retrouver le mot de passe.
 Template des campagnes Meta : `config/meta-template.json`. Sources du dashboard : `config/sources.json`.
+
+## Suivi live client (09/12/2026)
+
+`/live/<artiste-titre>/<token>` : page publique en lecture seule, un lien par ligne de **Campagnes** (base Clients).
+- Jeton : champ « Token live » (UUID). Créé depuis `/internal-tools/live`, aussi écrit dans « Lien report » si ce champ est vide. Vider le champ coupe le lien (cache CDN 5 min).
+- Campagnes Meta suivies : toutes celles de « IDs campagnes Meta », sur le compte de « Compte Meta ». Ajouter la SCALE dans Airtable l'ajoute au lien existant.
+- Statut affiché : statut configuré des campagnes Meta, jamais l'état du compte pub (compte restreint + campagne ACTIVE = « Live » ; campagne en pause = « Inactive / Désactivée »).
+- Budget : barre « dépensé / Budget demandé » uniquement si la devise Airtable de la campagne = devise du compte pub.
+- Streams : base « 129 - Reporting », table Songs, rattachée par les IDs de campagne (Tracks → campaign_id_explore / campaign_id_scale). Il faut `spotify_id` rempli sur le titre et un token Airtable qui lit cette base : `AIRTABLE_REPORTING_TOKEN`, ou ajouter la base au PAT de `AIRTABLE_TOKEN`. Sans ça, la page s'affiche sans le bloc streams.
+- Données : Meta en direct (6 à 8 appels par rafraîchissement, cache CDN 5 min par lien) ; streams J-2 (relevé Make du matin).
+- Jamais montré : état du compte pub, créas coupées, structure des ad sets.
 
 ## Compte pub 129 (08/12/2026)
 

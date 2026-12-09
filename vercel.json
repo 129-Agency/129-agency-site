@@ -16,7 +16,7 @@
   ],
   "headers": [
     {
-      "source": "/api/((?!on-air).*)",
+      "source": "/api/((?!on-air|live).*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -29,7 +29,7 @@
       ]
     },
     {
-      "source": "/api/on-air",
+      "source": "/api/(on-air|live)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -38,11 +38,20 @@
       ]
     },
     {
-      "source": "/(internal-tools|onboarding|client-report)(.*)",
+      "source": "/(internal-tools|onboarding|client-report|live)(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/live(.*)",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
         }
       ]
     }
@@ -51,6 +60,14 @@
     {
       "source": "/onboarding",
       "destination": "/internal-tools/onboarding"
+    },
+    {
+      "source": "/live/:slug/:token",
+      "destination": "/live"
+    },
+    {
+      "source": "/live/:token",
+      "destination": "/live"
     }
   ]
 }

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Liens live clients — 129</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{ --bone:#EDEDE7; --ink:#16181A; --graphite:#6B6F73; --rule:#D3D3CB; --ultramarine:#2B3BE8; --rust:#A32C1F; --surface:#F6F6F2; --live:#1F6B3A; }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:var(--bone);color:var(--ink);font-family:Archivo,-apple-system,system-ui,sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  .mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+  .wrap{max-width:1040px;margin:0 auto;padding:48px 20px 96px}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--graphite)}
+  h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-.02em;margin:10px 0 0}
+  .lede{max-width:66ch;color:var(--graphite);margin:14px 0 28px}
+  .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:center;padding:16px 0;border-top:1px solid var(--rule)}
+  .row:last-child{border-bottom:1px solid var(--rule)}
+  .name{font-weight:600}
+  .sub{font-size:12px;color:var(--graphite);margin-top:3px}
+  .st{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+  .st.live{color:var(--live)}
+  .link{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+  .link input{flex:1;min-width:0;font:13px 'IBM Plex Mono',monospace;padding:8px 10px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  button,a.b{font:inherit;font-size:13px;padding:8px 12px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;white-space:nowrap}
+  button.primary{background:var(--ink);color:var(--bone)}
+  button.danger{border-color:var(--rust);color:var(--rust)}
+  button:disabled{opacity:.5;cursor:default}
+  button:focus-visible,a.b:focus-visible,input:focus-visible{outline:2px solid var(--ultramarine);outline-offset:2px}
+  .msg{padding:10px 0;color:var(--rust);font-size:13px}
+  .filters{display:flex;gap:8px;margin-bottom:12px}
+  .filters button[aria-pressed="true"]{background:var(--ink);color:var(--bone)}
+  @media (max-width:640px){.row{grid-template-columns:1fr}.acts{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">129 Agency · Internal</div>
+  <h1>Liens live clients</h1>
+  <p class="lede">Un lien par ligne de la table Campagnes (base Clients). Le lien suit automatiquement toutes les campagnes Meta listées dans « IDs campagnes Meta » : ajoute la SCALE dans Airtable, le client la voit sans nouveau lien. « Couper » vide le Token live : le lien meurt en moins de 5 minutes.</p>
+  <div class="filters" role="group" aria-label="Filtre">
+    <button data-f="open" aria-pressed="true">En cours</button><button data-f="all" aria-pressed="false">Toutes</button>
+  </div>
+  <div id="msg" class="msg" role="status"></div>
+  <div id="list"><p class="sub">Chargement…</p></div>
+</div>
+<script>
+const KEY = 'adminKey';
+let key = localStorage.getItem(KEY) || '', ITEMS = [], FILTER = 'open';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+
+async function api(method, body, retry = true) {
+  if (!key) { key = (prompt('Mot de passe 129') || '').trim(); localStorage.setItem(KEY, key); }
+  const r = await fetch('/api/share-links', {
+    method, headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 403 && retry) { localStorage.removeItem(KEY); key = ''; return api(method, body, false); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('Erreur ' + r.status));
+  return d;
+}
+
+function render() {
+  const rows = ITEMS.filter(i => FILTER === 'all' || !/clôtur/i.test(i.status));
+  document.getElementById('list').innerHTML = rows.length ? rows.map(i => `
+    <div class="row" data-id="${esc(i.id)}">
+      <div><div class="name">${esc(i.name)}</div>
+        <div class="sub"><span class="st ${/^live/i.test(i.status) ? 'live' : ''}">${esc(i.status || '—')}</span> · compte ${esc(i.account || '—')} · ${i.metaCount} campagne${i.metaCount > 1 ? 's' : ''} Meta</div></div>
+      <div class="acts">
+        ${i.link ? `<button data-a="copy">Copier</button><a class="b" href="${esc(i.link)}" target="_blank" rel="noopener">Ouvrir</a><button class="danger" data-a="revoke">Couper</button>`
+                 : `<button class="primary" data-a="create">Créer le lien</button>`}
+      </div>
+      ${i.link ? `<div class="link"><input readonly value="${esc(i.link)}" aria-label="Lien client"></div>` : ''}
+    </div>`).join('') : '<p class="sub">Aucune campagne avec des IDs Meta.</p>';
+}
+
+async function load() {
+  try { ITEMS = (await api('GET')).items; render(); }
+  catch (e) { document.getElementById('msg').textContent = e.message; }
+}
+
+document.getElementById('list').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-a]'); if (!btn) return;
+  const row = btn.closest('.row'), id = row.dataset.id, a = btn.dataset.a;
+  const item = ITEMS.find(x => x.id === id);
+  const msg = document.getElementById('msg'); msg.textContent = '';
+  if (a === 'copy') { await navigator.clipboard.writeText(item.link); btn.textContent = 'Copié'; setTimeout(() => btn.textContent = 'Copier', 1400); return; }
+  if (a === 'revoke' && !confirm(`Couper le lien de « ${item.name} » ? Le client ne pourra plus l'ouvrir.`)) return;
+  btn.disabled = true;
+  try {
+    const d = await api('POST', { id, action: a === 'revoke' ? 'revoke' : 'create' });
+    item.link = d.link; render();
+    if (a === 'create' && d.link) navigator.clipboard?.writeText(d.link).catch(() => {});
+  } catch (err) { msg.textContent = err.message; btn.disabled = false; }
+});
+document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => {
+  FILTER = b.dataset.f;
+  document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  render();
+}));
+load();
+</script>
+</body>
+</html>

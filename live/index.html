@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Campaign tracking — 129 Agency</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Charte 129agency.com : grille brutaliste, angles droits, filets 1px, blocs bleus pleine largeur. */
+:root{
+  --blue:#0000FA; --blue-2:#1F1FFF; --ink:#020416; --paper:#F7F7F5; --mute:#5B5F70; --soft:#E6E7EE; --on:#2BE07A;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --body:"Barlow",ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --g:clamp(16px,3.2vw,48px);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{max-width:100%;display:block}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:700;text-transform:uppercase;line-height:.88;letter-spacing:-.01em}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.blue :focus-visible{outline-color:var(--paper)}
+.px{padding-inline:var(--g)}
+.lbl{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.blue{background:var(--blue);color:var(--paper)}
+.max{max-width:1280px;margin-inline:auto}
+
+/* header */
+.top{display:flex;align-items:center;gap:20px;height:60px;padding-top:env(safe-area-inset-top,0px)}
+.top .logo svg{height:30px;width:37px;fill:currentColor;display:block}
+.top nav{margin-left:auto;display:flex;align-items:center;gap:18px}
+.linkbtn{all:unset;cursor:pointer;font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid currentColor;padding-bottom:3px}
+.lang{display:flex;border:1px solid currentColor}
+.lang button{all:unset;cursor:pointer;font:500 11px/1 var(--mono);letter-spacing:.08em;padding:7px 9px}
+.lang button[aria-pressed="true"]{background:var(--paper);color:var(--blue)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:end;padding-block:clamp(28px,5vw,64px) clamp(28px,4vw,48px);border-top:1px solid rgba(247,247,245,.35)}
+.cover{width:clamp(108px,16vw,200px);aspect-ratio:1;background:var(--blue-2);border:1px solid rgba(247,247,245,.4);object-fit:cover}
+.cover.empty{display:grid;place-items:center}
+.cover.empty svg{width:46%;height:46%;fill:rgba(247,247,245,.85)}
+.kicker{display:block;margin-bottom:14px}
+.hero h1{font-size:clamp(46px,9vw,132px);line-height:.84;overflow-wrap:anywhere}
+.artist{font-size:clamp(17px,2vw,22px);margin-top:12px;opacity:.9}
+.meta{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:22px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(247,247,245,.6);padding:7px 11px}
+.chip i{width:8px;height:8px;display:inline-block;background:var(--on);animation:blink 1.6s steps(2) infinite}
+.chip.off i,.chip.ended i,.chip.scheduled i{background:rgba(247,247,245,.55);animation:none}
+@keyframes blink{50%{opacity:.25}}
+@media (max-width:620px){.hero{grid-template-columns:1fr}.cover{width:120px}}
+
+/* sections */
+.sec{border-top:1px solid var(--ink)}
+.sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 24px;padding-block:clamp(36px,5vw,64px) 22px}
+.sec-h h2{font-size:clamp(34px,5vw,64px)}
+.sec-h .side{max-width:46ch;color:var(--mute);font-size:15px}
+.note{color:var(--mute);font-size:14px}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink)}
+.kpi{padding:20px var(--g) 22px;border-bottom:1px solid var(--ink);min-height:132px;display:grid;align-content:space-between;gap:12px}
+.kpi:not(:nth-child(4n+1)){border-left:1px solid var(--ink)}
+.kpi .v{font:700 clamp(36px,4.4vw,60px)/.9 var(--display);letter-spacing:-.01em}
+.kpi .s{font-size:13px;color:var(--mute)}
+.kpi.hl{background:var(--blue);color:var(--paper)}
+.kpi.hl .s{color:rgba(247,247,245,.8)}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:not(:nth-child(4n+1)){border-left:0}.kpi:nth-child(2n){border-left:1px solid var(--ink)}}
+
+/* budget */
+.pace{padding-block:22px 26px;display:grid;gap:12px}
+.pace-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+.bar{height:14px;border:1px solid var(--ink);background:var(--paper);position:relative}
+.bar b{position:absolute;inset:0 auto 0 0;background:var(--blue)}
+
+/* charts */
+.uplift{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.uplift>div{padding:18px clamp(14px,2vw,24px) 20px;display:grid;gap:10px}
+.uplift>div+div{border-left:1px solid var(--ink)}
+.uplift .v{font:700 clamp(32px,4vw,52px)/.9 var(--display)}
+@media (max-width:700px){.uplift{grid-template-columns:1fr}.uplift>div+div{border-left:0;border-top:1px solid var(--ink)}}
+.readout{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;padding-block:16px;min-height:56px;border-bottom:1px solid var(--soft)}
+.readout strong{font:600 20px/1 var(--display);text-transform:uppercase}
+.chart{padding-block:14px 6px}
+.chart-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.chart-h .lbl i{display:inline-block;width:10px;height:10px;margin-right:8px;vertical-align:-1px}
+.chart svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
+.chart svg text{font-family:var(--mono);font-size:10px;fill:var(--mute)}
+.col{cursor:pointer}
+.legend-note{font-size:13px;color:var(--mute);padding-block:10px 4px}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{font:500 11px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:right;padding:12px 10px;border-bottom:1px solid var(--ink)}
+.tbl td{padding:12px 10px;border-bottom:1px solid var(--soft);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left;padding-left:0;font-family:var(--body)}
+.tbl td.dim{color:var(--mute)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.journal{max-height:520px;overflow:auto;border-bottom:1px solid var(--ink)}
+.journal .tbl th{position:sticky;top:0;background:var(--paper)}
+
+/* phases */
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));border-top:1px solid var(--ink)}
+.phase{padding:18px clamp(14px,2vw,24px) 22px;border-bottom:1px solid var(--ink);display:grid;gap:10px}
+.phase+.phase{border-left:1px solid var(--ink)}
+.phase h3{font-size:34px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.phase dl{display:grid;grid-template-columns:1fr auto;gap:6px 18px;margin:0;font-size:15px}
+.phase dt{color:var(--mute)} .phase dd{margin:0;font-family:var(--mono)}
+@media (max-width:560px){.phase+.phase{border-left:0}}
+
+/* creatives */
+.ads{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));border-top:1px solid var(--ink);border-left:1px solid var(--ink)}
+.ad{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);display:grid;grid-template-rows:auto 1fr}
+.ad .thumb{aspect-ratio:4/5;background:var(--soft);object-fit:cover;width:100%;border-bottom:1px solid var(--ink)}
+.ad .body{padding:14px 16px 16px;display:grid;gap:10px;align-content:start}
+.ad .rank{font:600 22px/1 var(--display);text-transform:uppercase;color:var(--blue)}
+.ad .name{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
+.ad dl{display:grid;grid-template-columns:1fr auto;gap:5px 14px;margin:0;font-size:14px}
+.ad dt{color:var(--mute)} .ad dd{margin:0;font-family:var(--mono)}
+.btn{display:flex;justify-content:space-between;align-items:center;height:44px;padding-inline:14px;border:1px solid var(--ink);text-decoration:none;font:600 13px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;transition:background .18s,color .18s}
+.btn:hover{background:var(--ink);color:var(--paper)}
+
+@media (max-width:560px){.ads{grid-template-columns:repeat(2,minmax(0,1fr))}.ad .thumb{aspect-ratio:1}.ad .body{padding:12px}.ad dl{font-size:13px}
+  .tbl{font-size:14px}.tbl th,.tbl td{padding:10px 6px}.tbl .c3{display:none}}
+/* countries */
+.cty{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr) auto;gap:14px;align-items:center;padding-block:11px;border-bottom:1px solid var(--soft)}
+.cty .track{height:10px;background:var(--soft)} .cty .fill{height:100%;background:var(--blue)}
+.cty .m{font-family:var(--mono);font-size:13px;color:var(--mute);white-space:nowrap}
+.cty .m b{color:var(--ink);font-weight:500}
+@media (max-width:560px){.cty{grid-template-columns:1fr auto}.cty .track{grid-column:1/-1;order:3}}
+
+/* footer */
+.ftr{margin-top:clamp(56px,8vw,112px);overflow:hidden}
+.ftr-notes{display:grid;gap:10px;padding-block:24px;font-size:14px;color:rgba(247,247,245,.85);max-width:80ch}
+.ftr-row{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;padding-block:20px;border-top:1px solid rgba(247,247,245,.35)}
+.ftr-mark{margin-bottom:-7vw;padding-top:10px}
+.ftr-mark svg{width:100%;height:auto;display:block;fill:var(--blue-2)}
+
+/* states */
+.state{min-height:70vh;display:grid;place-items:center;text-align:center;padding:40px var(--g)}
+.state h1{font-size:clamp(44px,8vw,96px)}
+.banner{background:var(--ink);color:var(--paper);padding-block:10px;font-size:14px}
+.skel{height:14px;background:var(--soft);margin-block:10px;max-width:420px}
+
+/* methodology */
+dialog{border:1px solid var(--ink);padding:0;max-width:720px;width:calc(100% - 32px);max-height:88vh;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgba(2,4,22,.6)}
+.md-h{background:var(--blue);color:var(--paper);padding:22px 26px;display:flex;justify-content:space-between;align-items:start;gap:16px}
+.md-h h2{font-size:44px}
+.md-b{padding:8px 26px 26px;overflow:auto;max-height:calc(88vh - 110px)}
+.md-b section{border-top:1px solid var(--ink);padding-block:18px}
+.md-b section:first-child{border-top:0}
+.md-b h3{font-size:24px;margin-bottom:10px}
+.md-b p{font-size:15px;color:#2a2d3d;margin-bottom:10px;max-width:64ch}
+.md-close{all:unset;cursor:pointer;font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid currentColor;padding:9px 11px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="684 346 512 418">
+    <polygon points="689.39 562.26 689.39 664.65 778.22 664.65 778.22 429.2 689.39 562.26"/><polygon points="689.39 350.82 689.39 429.2 778.22 429.2 728.02 350.82 689.39 350.82"/><polygon points="984.16 586.26 984.16 664.64 828.42 664.64 778.23 586.26 778.21 586.26 829.77 507.59 932.74 507.59 880.23 586.26 984.16 586.26"/>
+    <path d="M1038.22,349.61l-28.62,42.87-.32.48h0s-24.69,36.99-24.69,36.99l-.41-.74-50.2-78.38h-.91s-154.83,0-154.83,0v78.38h104.64l49.88,78.39,25.13-37.64h0s-.21.31-.21.31l51.1,78.37h102.59l-77.36,115.87h104.04l54.03-80.96v-155.8h0v-78.14h-153.85ZM1111.38,548.59l-52.21-79.6h0s26.39-41.24,26.39-41.24h106.52l-80.68,120.85Z"/>
+    <path d="M694.28,709.93h-8.41v49.82h9.23v-12.86h.05l.03-8.61h-.08v-11.91h.12l22.89,33.39h11.17l-35-49.82Z"/><path d="M972.4,709.93h-8.41v49.82h9.23v-12.86h.05l.03-8.61h-.08v-11.91h.12l22.89,33.39h11.17l-35-49.82Z"/>
+    <path d="M801.12,734.36v8.63h16.25c-2.89,5.71-8.55,9.15-14.74,9.15-11.24,0-17.57-9.03-17.57-17.24,0-9.49,7.47-17.36,17.1-17.36,5.19,0,10.44,2.62,13.34,7h11.04c-3.58-9.76-14.61-15.61-24.18-15.61-14.46,0-26.51,11.71-26.51,25.91,0,15.29,12.92,25.91,26.78,25.91,6.52,0,13.2-2.41,18.45-7.34,5.31-4.97,7.94-11.57,7.94-18.24v-.81h-27.910Z"/>
+    <path d="M910.12,718.55v-8.63h-31.39v49.82h31.39v-8.63h-22.18v-11.77h21.44v-8.61h-21.44v-12.19h22.18Z"/>
+    <path d="M1084.8,752.14c-9.16,0-16.56-8.41-16.56-17.36s7.2-17.24,16.22-17.24c5.59,0,9.76,2.49,13.32,6.6h10.5c-4.1-9.5-13.6-15.21-23.48-15.21-14.2,0-25.79,11.85-25.79,25.71s12.13,26.11,25.990,26.11c9.69,0,19.19-5.91,23.02-14.87h-10.7c-4.11,4.57-7.89,6.26-12.52,6.26Z"/>
+    <rect x="998.04" y="709.93" width="9.35" height="49.82"/><rect x="1182.91" y="709.93" width="9.15" height="49.81"/><polygon points="1182.91 742.39 1173 742.39 1150.07 709.93 1159.98 709.93 1182.91 742.39"/>
+  </symbol>
+  <symbol id="emblem" viewBox="0 0 1878.19 1177.1">
+    <polygon points="0 794.55 0 1177.1 331.88 1177.1 331.88 297.4 0 794.55"/><polygon points="0 4.52 0 297.4 331.88 297.4 144.32 4.52 0 4.52"/>
+    <polygon points="1101.38 884.22 1101.38 1177.08 519.46 1177.08 331.93 884.22 331.88 884.22 524.51 590.28 909.26 590.28 713.05 884.22 1101.38 884.22"/>
+    <path fill-rule="evenodd" d="M1303.36,0l-106.94,160.19-1.19,1.78-.03-.05-92.26,138.25-1.55-2.76L913.82,4.52h-3.41s-578.5,0-578.5,0v292.88h390.97l186.37,292.9,93.9-140.65h0s-.78,1.16-.78,1.16l190.93,292.83h383.3l-289.04,432.94h388.74l201.88-302.48V0h-574.83ZM1576.72,743.48l-195.09-297.43-.04-.06,98.59-154.05h397.98l-301.45,451.53Z"/>
+  </symbol>
+</svg>
+
+<header class="blue">
+  <div class="top px max">
+    <a class="logo" href="https://129agency.com" aria-label="129 Agency"><svg><use href="#logo"/></svg></a>
+    <nav>
+      <button class="linkbtn" id="open-method" data-i="method"></button>
+      <div class="lang" role="group" aria-label="Language">
+        <button data-lang="en" aria-pressed="true">EN</button><button data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+    </nav>
+  </div>
+  <div id="hero"></div>
+</header>
+<div id="banner"></div>
+<main id="main" class="max"><div class="px"><div class="skel" style="margin-top:48px"></div><div class="skel"></div><div class="skel" style="max-width:260px"></div></div></main>
+<footer class="ftr blue" id="ftr" hidden>
+  <div class="px max">
+    <div class="ftr-notes" id="ftr-notes"></div>
+    <div class="ftr-row lbl"><span>129 Agency · <a href="https://129agency.com">129agency.com</a></span><span id="ftr-upd"></span></div>
+  </div>
+  <div class="ftr-mark" aria-hidden="true"><svg><use href="#emblem"/></svg></div>
+</footer>
+
+<dialog id="method" aria-labelledby="md-title">
+  <div class="md-h"><div><span class="lbl" data-i="methodKicker"></span><h2 id="md-title" data-i="method"></h2></div><button class="md-close" id="close-method" data-i="close"></button></div>
+  <div class="md-b" id="md-body"></div>
+</dialog>
+
+<script>
+const I18N = {
+  en: {
+    method: 'Methodology', methodKicker: '129 Agency', close: 'Close',
+    kicker: 'Campaign tracking', live: 'Live', off: 'Inactive', ended: 'Ended', scheduled: 'Scheduled',
+    day: (n, total) => total ? `Day ${n} / ${total}` : `Day ${n}`,
+    since: d => `Since ${d}`, updated: t => `Updated ${t}`, every5: 'refreshed every 5 min',
+    spend: 'Total spend', spendShort: 'Spend', views: 'Content views', viewsSub: 'clicks through to the track on a streaming platform',
+    cpv: 'Cost per view', reach: 'Reach', impressions: 'Impressions', cpm: 'CPM', ctr: 'CTR', cpc: 'CPC', frequency: 'Frequency',
+    reachSub: 'unique people reached', cpmSub: 'cost per 1,000 impressions', ctrSub: 'link clicks / impressions', freqSub: 'average views per person',
+    budget: 'Budget', spentOf: (s, b) => `${s} spent of ${b}`, projEnd: d => `At the current pace, the budget runs until around ${d}.`, endsOn: d => `Planned end: ${d}.`,
+    streamsTitle: 'Streams × ads', streamsSide: 'Daily Spotify streams of the track, read against the campaign. Same timeline, one scale per chart.',
+    perfTitle: 'Daily performance', perfSide: 'Content views and cost per view, day by day. The learning days cost more; the optimised phase brings the cost down.',
+    before: 'Before the campaign', during: 'During the campaign', change: 'Change',
+    perDay: v => `${v} / day`, overDays: n => `${n}-day average`, noBaseline: 'No reliable baseline before launch',
+    noBaselineSub: 'The release and the campaign started together, or the track was barely streamed before.',
+    streamsWaiting: 'Streams tracking is switched on. Daily figures appear here within 48 hours.',
+    streamsLag: d => `Streams come from the public Spotify counter, available with about two days' delay (latest: ${d}).`,
+    sStreams: 'Streams / day', sViews: 'Content views / day', sCpv: 'Cost per view',
+    campaignBand: 'Campaign', today: 'today, in progress',
+    periodTitle: 'The numbers', periodSide: 'Since launch against the last 7 full days: the gap shows the effect of the optimisation.',
+    colTotal: 'Since launch', col7: 'Last 7 days', colDay: 'Per day (7-day avg)',
+    phasesTitle: 'Explore / Scale', phasesSide: 'Explore tests several creatives; Scale amplifies the winners only.',
+    on: 'Running', paused: 'Paused',
+    adsTitle: 'Winning ads', adsSide: 'Creatives with enough spend to be judged, ranked by cost per view. Ads tested then cut are not shown.',
+    winner: n => `Winner #${n}`, results: 'Content views', viewAd: 'View the ad',
+    ctyTitle: 'Top countries', ctySide: 'Where the content views come from.',
+    journalTitle: 'Daily log', date: 'Date', streams: 'Streams',
+    fnViews: 'Content views = people who click through from the ad to the track on their streaming platform.',
+    fnData: 'Meta publishes its figures with a few hours\' delay and adjusts the last 2–3 days (attribution). Today\'s figures are partial.',
+    fnStreams: 'Streams are observed, not attributed: radio, playlists, press or a trend can move them too.',
+    goneTitle: 'Link inactive', gone: 'This tracking link is no longer active. Ask your 129 contact for a new one.',
+    errTitle: 'Data unavailable', err: 'The campaign data cannot be loaded right now. The page retries automatically.',
+    stale: t => `Couldn't refresh. Showing the data from ${t}.`,
+    noData: 'The campaign has not delivered yet. Figures appear here from the first impressions.',
+    md: [
+      ['01 · What we measure', [
+        'Every result in this report is a <b>content view</b>: a person who clicked the ad, reached the listening page and clicked through to a streaming platform. Not an impression, not a like: a qualified listener brought to the door of the track.',
+        'This is the signal we steer every day, because it is the closest one to a real listen that the ad platform can measure.']],
+      ['02 · Explore / Scale', [
+        'Each campaign runs in two stages. <b>Explore</b> is a test bench: several creatives compete on a test budget to find what actually works, not what we assume. Costs are structurally higher there: that is the price of learning.',
+        '<b>Scale</b> is the amplification: only the winning creatives are duplicated, as they are, to raise the budget without losing their delivery history. A creative that is expensive in Explore and then cut is not a failure: it is the selection doing its job.']],
+      ['03 · Reading the cost per view', [
+        'Cost per view = spend ÷ content views. It moves with the genre, the market, the advertising season and the track itself, so we read it as a trend: the first days are the most expensive, then the cost comes down as delivery learns who responds.',
+        'We hold internal benchmarks built across our whole catalogue. They are working references to decide fast and always on the same criteria, not guarantees.']],
+      ['04 · The decision cycle', [
+        'Decisions are taken in 72-hour windows, only on creatives that have spent enough to be judged. At each cycle, the losers are cut and the winners move to Scale. Discipline over intuition: the budget stays on what performs.']],
+      ['05 · Streams × ads', [
+        'We put the daily streams of the track next to the campaign on the same timeline. What we look for: streams rising with the content views, and holding after delivery peaks, a sign that listeners save the track and that the platform\'s algorithm takes over.',
+        'We observe, we do not attribute. A stream has many possible sources (editorial playlists, radio, a trend, press), so the before / during comparison is a reading, not a calculation. Streams come from the public Spotify counter, with about two days\' delay.']],
+    ],
+  },
+  fr: {
+    method: 'Méthodologie', methodKicker: '129 Agency', close: 'Fermer',
+    kicker: 'Suivi de campagne', live: 'En diffusion', off: 'Désactivée', ended: 'Terminée', scheduled: 'Programmée',
+    day: (n, total) => total ? `Jour ${n} / ${total}` : `Jour ${n}`,
+    since: d => `Depuis le ${d}`, updated: t => `Mis à jour à ${t}`, every5: 'actualisé toutes les 5 min',
+    spend: 'Dépense totale', spendShort: 'Dépense', views: 'Vues de contenu', viewsSub: 'clics jusqu\'au titre sur une plateforme de streaming',
+    cpv: 'Coût par vue', reach: 'Portée', impressions: 'Impressions', cpm: 'CPM', ctr: 'CTR', cpc: 'CPC', frequency: 'Fréquence',
+    reachSub: 'personnes uniques touchées', cpmSub: 'coût pour 1 000 impressions', ctrSub: 'clics sur le lien / impressions', freqSub: 'vues moyennes par personne',
+    budget: 'Budget', spentOf: (s, b) => `${s} dépensés sur ${b}`, projEnd: d => `Au rythme actuel, le budget tient jusqu'au ${d} environ.`, endsOn: d => `Fin prévue : ${d}.`,
+    streamsTitle: 'Streams × ads', streamsSide: 'Streams Spotify quotidiens du titre, lus en regard de la campagne. Même axe du temps, une échelle par graphique.',
+    perfTitle: 'Performance quotidienne', perfSide: 'Vues de contenu et coût par vue, jour par jour. Les jours d\'apprentissage coûtent plus cher ; la phase optimisée fait baisser le coût.',
+    before: 'Avant la campagne', during: 'Pendant la campagne', change: 'Évolution',
+    perDay: v => `${v} / jour`, overDays: n => `moyenne sur ${n} jours`, noBaseline: 'Pas de référence fiable avant le lancement',
+    noBaselineSub: 'La sortie et la campagne ont démarré ensemble, ou le titre était très peu écouté avant.',
+    streamsWaiting: 'Le suivi des streams est activé. Les chiffres quotidiens apparaissent ici sous 48 heures.',
+    streamsLag: d => `Streams issus du compteur public Spotify, disponibles avec environ deux jours de décalage (dernier relevé : ${d}).`,
+    sStreams: 'Streams / jour', sViews: 'Vues de contenu / jour', sCpv: 'Coût par vue',
+    campaignBand: 'Campagne', today: 'aujourd\'hui, en cours',
+    periodTitle: 'Les chiffres', periodSide: 'Depuis le lancement face aux 7 derniers jours complets : l\'écart montre l\'effet de l\'optimisation.',
+    colTotal: 'Depuis le lancement', col7: '7 derniers jours', colDay: 'Par jour (moy. 7 j)',
+    phasesTitle: 'Explore / Scale', phasesSide: 'Explore teste plusieurs créas ; Scale n\'amplifie que les gagnantes.',
+    on: 'En cours', paused: 'En pause',
+    adsTitle: 'Créas gagnantes', adsSide: 'Créas ayant assez dépensé pour être jugées, classées par coût par vue. Les créas testées puis coupées ne sont pas affichées.',
+    winner: n => `Gagnante #${n}`, results: 'Vues de contenu', viewAd: 'Voir la pub',
+    ctyTitle: 'Meilleurs pays', ctySide: 'D\'où viennent les vues de contenu.',
+    journalTitle: 'Journal quotidien', date: 'Date', streams: 'Streams',
+    fnViews: 'Vues de contenu = personnes qui cliquent depuis la pub jusqu\'au titre sur leur plateforme de streaming.',
+    fnData: 'Meta publie ses chiffres avec quelques heures de retard et réajuste les 2-3 derniers jours (attribution). Les chiffres du jour sont partiels.',
+    fnStreams: 'Les streams sont observés, pas attribués : radio, playlists, presse ou une tendance peuvent aussi les faire bouger.',
+    goneTitle: 'Lien inactif', gone: 'Ce lien de suivi n\'est plus actif. Demande un nouveau lien à ton contact 129.',
+    errTitle: 'Données indisponibles', err: 'Les données de la campagne ne peuvent pas être chargées pour le moment. La page réessaie automatiquement.',
+    stale: t => `Actualisation impossible. Données affichées : ${t}.`,
+    noData: 'La campagne n\'a pas encore diffusé. Les chiffres apparaissent ici dès les premières impressions.',
+    md: [
+      ['01 · Ce que nous mesurons', [
+        'Chaque résultat de ce rapport est une <b>vue de contenu</b> : une personne qui a cliqué sur la publicité, atteint la page d\'écoute et cliqué vers une plateforme de streaming. Ni une impression, ni un like : un auditeur qualifié amené à la porte du titre.',
+        'C\'est le signal que nous pilotons chaque jour, parce que c\'est le plus proche d\'une écoute réelle que la plateforme publicitaire sache mesurer.']],
+      ['02 · Explore / Scale', [
+        'Chaque campagne vit en deux temps. <b>Explore</b> est un banc d\'essai : plusieurs créas en concurrence sur un budget de test, pour identifier ce qui fonctionne réellement, pas ce qu\'on suppose. Les coûts y sont structurellement plus élevés : c\'est le prix de l\'apprentissage.',
+        '<b>Scale</b> est l\'amplification : seules les créas gagnantes y sont dupliquées, à l\'identique, pour monter en budget sans perdre leur historique de diffusion. Une créa coûteuse en Explore puis coupée n\'est pas un échec : c\'est le tri qui fait son travail.']],
+      ['03 · Lire le coût par vue', [
+        'Coût par vue = dépense ÷ vues de contenu. Il varie avec le genre, le marché, la saison publicitaire et le titre lui-même : nous le lisons comme une tendance. Les premiers jours sont les plus chers, puis le coût baisse à mesure que la diffusion apprend qui répond.',
+        'Nous tenons des références internes calibrées sur l\'ensemble de notre catalogue. Ce sont des repères de travail pour décider vite et toujours sur les mêmes critères, pas des garanties.']],
+      ['04 · Le cycle de décision', [
+        'Les décisions se prennent par fenêtres de 72 heures, uniquement sur des créas ayant assez dépensé pour être jugeables. À chaque cycle : les perdantes sont coupées, les gagnantes passent en Scale. La discipline prime sur l\'intuition : le budget reste sur ce qui performe.']],
+      ['05 · Streams × ads', [
+        'Nous plaçons les streams quotidiens du titre à côté de la campagne, sur le même axe du temps. Ce que nous cherchons : des streams qui montent avec les vues de contenu, et qui tiennent après les pics de diffusion, signe que les auditeurs sauvegardent le titre et que l\'algorithme de la plateforme prend le relais.',
+        'Nous observons, nous n\'attribuons pas. Un stream a beaucoup de sources possibles (playlists éditoriales, radio, tendance, presse) : la comparaison avant / pendant est une lecture, pas un calcul. Les streams viennent du compteur public Spotify, avec environ deux jours de décalage.']],
+    ],
+  },
+};
+
+const qs = new URLSearchParams(location.search);
+const TOKEN = (location.pathname.split('/').filter(Boolean).pop() || qs.get('k') || '').trim();
+let LANG = qs.get('lang') || (/^fr\b/i.test(navigator.language || '') ? 'fr' : 'en');
+if (!I18N[LANG]) LANG = 'en';
+let DATA = null, ACTIVE = null, LAST_OK = 0;
+const REFRESH_MS = 5 * 60 * 1000;
+const COVER_FALLBACK = '<div class="cover empty" aria-hidden="true"><svg><use href="#logo"/></svg></div>';
+
+const t = (k, ...a) => { const v = I18N[LANG][k]; return typeof v === 'function' ? v(...a) : v; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const httpsOnly = u => /^https:\/\//i.test(String(u || '')) ? String(u) : '';
+const loc = () => LANG === 'fr' ? 'fr-FR' : 'en-GB';
+const nf = (n, d = 0) => Number(n || 0).toLocaleString(loc(), { minimumFractionDigits: d, maximumFractionDigits: d });
+const money = (n, d) => {
+  const v = Number(n || 0);
+  const digits = d ?? (Math.abs(v) < 10 ? 2 : 0);
+  try { return v.toLocaleString(loc(), { style: 'currency', currency: DATA?.currency || 'EUR', minimumFractionDigits: digits, maximumFractionDigits: digits }); }
+  catch { return nf(v, digits); }
+};
+const pct = n => nf(n, 2) + (LANG === 'fr' ? ' %' : '%');
+const ratio = (a, b) => b ? a / b : null;
+const dfmt = (iso, o = { day: 'numeric', month: 'short' }) => iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString(loc(), { ...o, timeZone: 'UTC' }) : '—';
+const country = cc => { try { return new Intl.DisplayNames([loc()], { type: 'region' }).of(cc) || cc; } catch { return cc; } };
+const addDays = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+
+function applyStatic() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i]').forEach(el => { el.textContent = t(el.dataset.i); });
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
+  document.getElementById('md-body').innerHTML = I18N[LANG].md.map(([h, ps]) =>
+    `<section><h3>${esc(h)}</h3>${ps.map(p => `<p>${p}</p>`).join('')}</section>`).join('');
+}
+
+function stateView(title, msg) {
+  document.getElementById('hero').innerHTML = '';
+  document.getElementById('ftr').hidden = true;
+  document.getElementById('main').innerHTML = `<div class="state"><div><h1>${esc(title)}</h1><p class="note" style="margin-top:16px;max-width:46ch">${esc(msg)}</p></div></div>`;
+}
+
+async function load() {
+  if (!/^[0-9a-f-]{36}$/i.test(TOKEN)) return stateView(t('goneTitle'), t('gone'));
+  try {
+    const r = await fetch('/api/live?k=' + encodeURIComponent(TOKEN), { cache: 'no-store' });
+    if (r.status === 404) { DATA = null; return stateView(t('goneTitle'), t('gone')); }
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'unavailable');
+    DATA = d; LAST_OK = Date.now();
+    document.getElementById('banner').innerHTML = '';
+    render();
+  } catch (e) {
+    if (DATA) {
+      document.getElementById('banner').innerHTML = `<div class="banner"><div class="px max">${esc(t('stale', new Date(DATA.generated_at).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' })))}</div></div>`;
+    } else stateView(t('errTitle'), t('err'));
+  }
+}
+
+function render() {
+  const d = DATA, c = d.campaign;
+  document.title = `${c.artist ? c.artist + ' — ' : ''}${c.title} · 129`;
+  const upd = new Date(d.generated_at).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' });
+  const totalDays = c.end_date && c.start_date ? Math.round((Date.parse(c.end_date) - Date.parse(c.start_date)) / 864e5) + 1 : null;
+
+  document.getElementById('hero').innerHTML = `
+    <div class="hero px max">
+      ${httpsOnly(c.artwork) ? `<img class="cover" src="${esc(httpsOnly(c.artwork))}" alt="" onerror="this.outerHTML=COVER_FALLBACK">` : `<div class="cover empty" aria-hidden="true"><svg><use href="#logo"/></svg></div>`}
+      <div>
+        <span class="lbl kicker">${esc(t('kicker'))}</span>
+        <h1>${esc(c.title)}</h1>
+        ${c.artist ? `<p class="artist">${esc(c.artist)}</p>` : ''}
+        <div class="meta lbl">
+          <span class="chip ${esc(c.status)}"><i aria-hidden="true"></i>${esc(t(c.status) || c.status)}</span>
+          ${c.day ? `<span>${esc(t('day', c.day, totalDays))}</span>` : ''}
+          ${c.start_date ? `<span>${esc(t('since', dfmt(c.start_date, { day: 'numeric', month: 'short', year: 'numeric' })))}</span>` : ''}
+          <span>${esc(t('updated', upd))}</span>
+        </div>
+      </div>
+    </div>`;
+
+  const ftr = document.getElementById('ftr');
+  ftr.hidden = false;
+  document.getElementById('ftr-notes').innerHTML = [t('fnViews'), t('fnData'), d.streams?.days?.length ? t('fnStreams') : ''].filter(Boolean).map(x => `<p>${esc(x)}</p>`).join('');
+  document.getElementById('ftr-upd').textContent = `${t('updated', upd)} · ${t('every5')}`;
+
+  if (!d.totals || (!d.totals.impressions && !d.daily?.length)) {
+    document.getElementById('main').innerHTML = `<div class="px"><p class="note" style="padding-block:56px">${esc(t('noData'))}</p></div>`;
+    return;
+  }
+
+  const T = d.totals;
+  const kpis = [
+    { k: t('spend'), v: money(T.spend, 0), hl: true },
+    { k: t('views'), v: nf(T.results), s: t('viewsSub') },
+    { k: t('cpv'), v: T.results ? money(T.spend / T.results, 2) : '—' },
+    { k: t('reach'), v: nf(T.reach), s: t('reachSub') },
+    { k: t('impressions'), v: nf(T.impressions) },
+    { k: t('cpm'), v: T.impressions ? money(T.spend / T.impressions * 1000, 2) : '—', s: t('cpmSub') },
+    { k: t('ctr'), v: T.impressions ? pct(T.link_clicks / T.impressions * 100) : '—', s: t('ctrSub') },
+    { k: t('frequency'), v: nf(T.frequency, 2), s: t('freqSub') },
+  ];
+
+  let html = `<section class="kpis" aria-label="KPIs">${kpis.map(x => `
+    <div class="kpi${x.hl ? ' hl' : ''}"><span class="lbl">${esc(x.k)}</span><div><div class="v num">${esc(x.v)}</div>${x.s ? `<p class="s">${esc(x.s)}</p>` : ''}</div></div>`).join('')}</section>`;
+
+  if (d.pacing) {
+    const p = d.pacing, share = Math.min(100, p.spent / p.budget * 100);
+    html += `<section class="pace px" aria-label="${esc(t('budget'))}">
+      <div class="pace-row"><span class="lbl">${esc(t('budget'))}</span><span class="num">${esc(t('spentOf', money(p.spent, 0), money(p.budget, 0)))} · ${nf(share, 0)}${LANG === 'fr' ? ' %' : '%'}</span></div>
+      <div class="bar" role="img" aria-label="${nf(share, 0)}%"><b style="width:${share.toFixed(1)}%"></b></div>
+      ${p.projected_end ? `<p class="note">${esc(t('projEnd', dfmt(p.projected_end, { day: 'numeric', month: 'long' })))}</p>` : c.end_date ? `<p class="note">${esc(t('endsOn', dfmt(c.end_date, { day: 'numeric', month: 'long' })))}</p>` : ''}
+    </section>`;
+  }
+
+  html += chartsSection();
+  html += periodSection();
+  html += phasesSection();
+  html += adsSection();
+  html += countriesSection();
+  html += journalSection();
+
+  document.getElementById('main').innerHTML = html;
+  drawCharts();
+}
+
+// ---------- streams × ads ----------
+function timeline() {
+  const d = DATA, s = d.streams;
+  const hasStreams = s && s.days && s.days.length;
+  const first = hasStreams ? [s.days[0].date, d.campaign.start_date].sort()[0] : (d.daily[0]?.date || d.campaign.start_date);
+  const out = [];
+  for (let x = first; x <= d.today && out.length < 400; x = addDays(x, 1)) out.push(x);
+  const ad = Object.fromEntries((d.daily || []).map(r => [r.date, r]));
+  const st = Object.fromEntries((hasStreams ? s.days : []).map(r => [r.date, r.streams]));
+  return out.map(date => {
+    const r = ad[date];
+    return { date, streams: st[date] ?? null, views: r ? r.results : (date >= d.campaign.start_date ? 0 : null), spend: r ? r.spend : 0, cpv: r && r.results ? r.spend / r.results : null };
+  });
+}
+
+function chartsSection() {
+  const d = DATA, s = d.streams;
+  const hasStreams = s && s.days && s.days.length;
+  let up = '';
+  if (hasStreams) {
+    const b = s.before, du = s.during;
+    const ch = b && du ? (du.avg - b.avg) / b.avg * 100 : null;
+    up = `<div class="uplift">
+      <div><span class="lbl">${esc(t('before'))}</span>${b ? `<div class="v num">${esc(t('perDay', nf(b.avg)))}</div><p class="note">${esc(t('overDays', b.days))}</p>` : `<div class="v" style="font-size:24px;line-height:1.1">${esc(t('noBaseline'))}</div><p class="note">${esc(t('noBaselineSub'))}</p>`}</div>
+      <div><span class="lbl">${esc(t('during'))}</span>${du ? `<div class="v num">${esc(t('perDay', nf(du.avg)))}</div><p class="note">${esc(t('overDays', du.days))}</p>` : '<div class="v">—</div>'}</div>
+      <div><span class="lbl">${esc(t('change'))}</span><div class="v num">${ch == null ? '—' : (ch >= 0 ? '+' : '−') + nf(Math.abs(ch), 0) + (LANG === 'fr' ? ' %' : '%')}</div><p class="note">${esc(t('before'))} → ${esc(t('during'))}</p></div>
+    </div>`;
+  }
+  return `<section class="sec px" id="charts">
+    <div class="sec-h"><h2>${esc(hasStreams ? t('streamsTitle') : t('perfTitle'))}</h2><p class="side">${esc(hasStreams ? t('streamsSide') : t('perfSide'))}</p></div>
+    ${up}
+    <div class="readout" id="readout" aria-live="polite"></div>
+    ${hasStreams ? `<div class="chart"><div class="chart-h"><span class="lbl"><i style="background:var(--ink)"></i>${esc(t('sStreams'))}</span><span class="lbl note" id="mx-streams"></span></div><svg id="c-streams" role="img" aria-label="${esc(t('sStreams'))}"></svg></div>` : ''}
+    <div class="chart"><div class="chart-h"><span class="lbl"><i style="background:var(--blue)"></i>${esc(t('sViews'))}</span><span class="lbl note" id="mx-views"></span></div><svg id="c-views" role="img" aria-label="${esc(t('sViews'))}"></svg></div>
+    <div class="chart"><div class="chart-h"><span class="lbl"><i style="background:var(--ink);height:2px;vertical-align:3px"></i>${esc(t('sCpv'))}</span><span class="lbl note" id="mx-cpv"></span></div><svg id="c-cpv" role="img" aria-label="${esc(t('sCpv'))}"></svg></div>
+    ${s && s.status === 'waiting' ? `<p class="legend-note">${esc(t('streamsWaiting'))}</p>` : ''}
+    ${hasStreams && s.latest ? `<p class="legend-note">${esc(t('streamsLag', dfmt(s.latest)))}</p>` : ''}
+  </section>`;
+}
+
+function drawCharts() {
+  const rows = timeline();
+  if (!rows.length) return;
+  if (ACTIVE == null || ACTIVE >= rows.length) {
+    let i = rows.length - 1;
+    while (i > 0 && rows[i].date >= DATA.today) i--; // dernier jour complet
+    ACTIVE = i;
+  }
+  const start = DATA.campaign.start_date;
+  const svgs = [
+    ['c-streams', 'streams', 'bars', 'var(--ink)', 'mx-streams', v => nf(v)],
+    ['c-views', 'views', 'bars', 'var(--blue)', 'mx-views', v => nf(v)],
+    ['c-cpv', 'cpv', 'line', 'var(--ink)', 'mx-cpv', v => money(v, 2)],
+  ];
+  for (const [id, key, kind, color, mxId, fmt] of svgs) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const W = Math.max(280, el.parentElement.clientWidth), H = key === 'streams' ? 150 : 120;
+    const top = 16, bot = id === 'c-cpv' ? 22 : 6, ih = H - top - bot;
+    const n = rows.length, step = W / n, bw = Math.max(2, Math.min(28, step * 0.62));
+    const vals = rows.map(r => r[key]).filter(v => v != null);
+    const max = Math.max(...vals, 0) || 1;
+    const mxEl = document.getElementById(mxId);
+    if (mxEl) mxEl.textContent = vals.length ? `max ${fmt(Math.max(...vals))}` : '';
+    const showVals = step >= 30;
+    let g = '';
+    // bande « campagne » sur le graphique des streams
+    if (key === 'streams') {
+      const si = rows.findIndex(r => r.date >= start);
+      if (si > 0) {
+        g += `<rect x="${(si * step).toFixed(1)}" y="0" width="${(W - si * step).toFixed(1)}" height="${H - bot}" fill="var(--soft)"/>`;
+        g += `<text x="${(si * step + 6).toFixed(1)}" y="11">${esc(t('campaignBand').toUpperCase())} →</text>`;
+      }
+    }
+    g += `<line x1="0" x2="${W}" y1="${top + ih + .5}" y2="${top + ih + .5}" stroke="var(--ink)" stroke-width="1"/>`;
+    let path = '';
+    rows.forEach((r, i) => {
+      const x = i * step + step / 2, v = r[key];
+      const partial = r.date >= DATA.today;
+      if (kind === 'bars' && v != null && v > 0) {
+        const h = Math.max(1, v / max * ih);
+        g += `<rect x="${(x - bw / 2).toFixed(1)}" y="${(top + ih - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${color}" ${partial ? 'fill-opacity=".35"' : ''}${i === ACTIVE ? ' stroke="var(--ink)" stroke-width="1.5"' : ''}/>`;
+        if (showVals) g += `<text x="${x.toFixed(1)}" y="${(top + ih - h - 4).toFixed(1)}" text-anchor="middle">${esc(compact(v))}</text>`;
+      }
+      if (kind === 'line' && v != null) {
+        const y = top + ih - v / max * ih;
+        path += (path ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+        g += `<rect x="${(x - 3).toFixed(1)}" y="${(y - 3).toFixed(1)}" width="6" height="6" fill="${partial ? 'var(--paper)' : 'var(--ink)'}" stroke="var(--ink)" stroke-width="1.2"/>`;
+        if (showVals) g += `<text x="${x.toFixed(1)}" y="${(y - 8).toFixed(1)}" text-anchor="middle">${esc(nf(v, 2))}</text>`;
+      }
+    });
+    if (path) g = g.replace('<line', `<path d="${path}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><line`);
+    // repère du jour sélectionné
+    const ax = ACTIVE * step + step / 2;
+    g += `<line x1="${ax.toFixed(1)}" x2="${ax.toFixed(1)}" y1="0" y2="${top + ih}" stroke="var(--blue)" stroke-width="1" stroke-dasharray="3 3"/>`;
+    // dates sous le dernier graphique
+    if (id === 'c-cpv') {
+      const every = Math.max(1, Math.ceil(n / Math.max(3, Math.floor(W / 74))));
+      rows.forEach((r, i) => {
+        if (!(i % every === 0 || i === n - 1) || (i !== n - 1 && n - 1 - i < every / 2)) return;
+        const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+        const x = i === 0 ? 0 : i === n - 1 ? W : i * step + step / 2;
+        g += `<text x="${x.toFixed(1)}" y="${H - 6}" text-anchor="${anchor}">${esc(dfmt(r.date))}</text>`;
+      });
+    }
+    // zones de sélection (survol / tap)
+    rows.forEach((r, i) => { g += `<rect class="col" data-i="${i}" x="${(i * step).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${H}" fill="transparent"/>`; });
+    el.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    el.setAttribute('height', H);
+    el.innerHTML = g;
+    el.onpointermove = el.onclick = (e) => { const i = e.target?.dataset?.i; if (i != null && Number(i) !== ACTIVE) { ACTIVE = Number(i); drawCharts(); } };
+  }
+  const r = rows[ACTIVE];
+  const parts = [];
+  if (DATA.streams?.days?.length) parts.push(`${t('streams')} <b class="num">${r.streams == null ? '—' : nf(r.streams)}</b>`);
+  parts.push(`${t('views')} <b class="num">${r.views == null ? '—' : nf(r.views)}</b>`);
+  parts.push(`${t('cpv')} <b class="num">${r.cpv == null ? '—' : money(r.cpv, 2)}</b>`);
+  if (r.spend) parts.push(`${t('spendShort')} <b class="num">${money(r.spend, 0)}</b>`);
+  document.getElementById('readout').innerHTML = `<strong>${esc(dfmt(r.date, { weekday: 'short', day: 'numeric', month: 'short' }))}${r.date >= DATA.today ? ` · <span class="lbl">${esc(t('today'))}</span>` : ''}</strong>${parts.map(p => `<span>${p}</span>`).join('')}`;
+}
+
+function compact(v) {
+  if (v >= 1e6) return nf(v / 1e6, 1) + 'M';
+  if (v >= 1e4) return nf(v / 1e3, 0) + 'k';
+  if (v >= 1e3) return nf(v / 1e3, 1) + 'k';
+  return nf(v);
+}
+
+// ---------- tableaux ----------
+function periodSection() {
+  const d = DATA, T = d.totals, L = d.last7;
+  const cell = (a, fmt) => a == null ? '<td class="dim">—</td>' : `<td>${esc(fmt(a))}</td>`;
+  const rows = [
+    [t('spend'), T.spend, L?.spend, L ? L.spend / L.days : null, v => money(v, 0)],
+    [t('views'), T.results, L?.results, L ? L.results / L.days : null, v => nf(v)],
+    [t('impressions'), T.impressions, L?.impressions, L ? L.impressions / L.days : null, v => nf(v)],
+    [t('cpv'), ratio(T.spend, T.results), L && ratio(L.spend, L.results), null, v => money(v, 2)],
+    [t('ctr'), T.impressions ? T.link_clicks / T.impressions * 100 : null, L && L.impressions ? L.link_clicks / L.impressions * 100 : null, null, pct],
+    [t('cpc'), ratio(T.spend, T.link_clicks), L && ratio(L.spend, L.link_clicks), null, v => money(v, 2)],
+    [t('cpm'), T.impressions ? T.spend / T.impressions * 1000 : null, L && L.impressions ? L.spend / L.impressions * 1000 : null, null, v => money(v, 2)],
+  ];
+  return `<section class="sec px">
+    <div class="sec-h"><h2>${esc(t('periodTitle'))}</h2><p class="side">${esc(t('periodSide'))}</p></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th></th><th>${esc(t('colTotal'))}</th><th>${esc(t('col7'))}</th><th class="c3">${esc(t('colDay'))}</th></tr></thead>
+    <tbody>${rows.map(([k, a, b, c, f]) => `<tr><td>${esc(k)}</td>${cell(a, f)}${cell(b, f)}${cell(c, f).replace('<td', '<td class="c3"').replace('class="c3" class="dim"', 'class="c3 dim"')}</tr>`).join('')}</tbody></table></div>
+  </section>`;
+}
+
+function phasesSection() {
+  const ps = DATA.phases || [];
+  if (ps.length < 2) return '';
+  return `<section class="sec px">
+    <div class="sec-h"><h2>${esc(t('phasesTitle'))}</h2><p class="side">${esc(t('phasesSide'))}</p></div>
+    <div class="phases">${ps.map(p => `<div class="phase">
+      <h3>${esc(p.label)}<span class="lbl" style="font-family:var(--mono);font-weight:500">${esc(p.on ? t('on') : t('paused'))}</span></h3>
+      <dl><dt>${esc(t('spendShort'))}</dt><dd>${esc(money(p.spend, 0))}</dd>
+      <dt>${esc(t('views'))}</dt><dd>${esc(nf(p.results))}</dd>
+      <dt>${esc(t('cpv'))}</dt><dd>${p.results ? esc(money(p.spend / p.results, 2)) : '—'}</dd>
+      <dt>${esc(t('ctr'))}</dt><dd>${p.impressions ? esc(pct(p.link_clicks / p.impressions * 100)) : '—'}</dd></dl>
+    </div>`).join('')}</div>
+  </section>`;
+}
+
+function adsSection() {
+  const ads = DATA.creatives || [];
+  if (!ads.length) return '';
+  return `<section class="sec px">
+    <div class="sec-h"><h2>${esc(t('adsTitle'))}</h2><p class="side">${esc(t('adsSide'))}</p></div>
+    <div class="ads">${ads.map((a, i) => `<article class="ad">
+      ${httpsOnly(a.thumbnail) ? `<img class="thumb" src="${esc(httpsOnly(a.thumbnail))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="thumb"></div>'}
+      <div class="body">
+        <span class="rank">${esc(t('winner', i + 1))}</span>
+        <p class="name" title="${esc(a.name)}">${esc(a.name)}</p>
+        <dl><dt>${esc(t('cpv'))}</dt><dd>${a.results ? esc(money(a.spend / a.results, 2)) : '—'}</dd>
+        <dt>${esc(t('results'))}</dt><dd>${esc(nf(a.results))}</dd>
+        <dt>${esc(t('ctr'))}</dt><dd>${a.impressions ? esc(pct(a.link_clicks / a.impressions * 100)) : '—'}</dd>
+        <dt>${esc(t('spendShort'))}</dt><dd>${esc(money(a.spend, 0))}</dd></dl>
+        ${httpsOnly(a.preview) ? `<a class="btn" href="${esc(httpsOnly(a.preview))}" target="_blank" rel="noopener noreferrer">${esc(t('viewAd'))}<span aria-hidden="true">↗</span></a>` : ''}
+      </div></article>`).join('')}</div>
+  </section>`;
+}
+
+function countriesSection() {
+  const cs = DATA.countries || [];
+  if (!cs.length) return '';
+  const max = Math.max(...cs.map(c => c.results), 1);
+  return `<section class="sec px">
+    <div class="sec-h"><h2>${esc(t('ctyTitle'))}</h2><p class="side">${esc(t('ctySide'))}</p></div>
+    <div>${cs.map(c => `<div class="cty">
+      <span>${esc(country(c.country))}</span>
+      <div class="track" aria-hidden="true"><div class="fill" style="width:${Math.max(2, c.results / max * 100).toFixed(1)}%"></div></div>
+      <span class="m"><b>${esc(nf(c.results))}</b> · ${c.results ? esc(money(c.spend / c.results, 2)) : '—'} · ${c.impressions ? esc(pct(c.link_clicks / c.impressions * 100)) : '—'} ${esc(t('ctr'))}</span>
+    </div>`).join('')}</div>
+  </section>`;
+}
+
+function journalSection() {
+  const rows = timeline().filter(r => r.date >= DATA.campaign.start_date).reverse();
+  if (!rows.length) return '';
+  const hasStreams = DATA.streams?.days?.length;
+  return `<section class="sec px">
+    <div class="sec-h"><h2>${esc(t('journalTitle'))}</h2></div>
+    <div class="journal scroll"><table class="tbl"><thead><tr><th>${esc(t('date'))}</th><th>${esc(t('spendShort'))}</th><th>${esc(t('views'))}</th><th>${esc(t('cpv'))}</th>${hasStreams ? `<th>${esc(t('streams'))}</th>` : ''}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${esc(dfmt(r.date, { weekday: 'short', day: 'numeric', month: 'short' }))}${r.date >= DATA.today ? ' <span class="lbl note">·</span>' : ''}</td>
+      <td>${esc(money(r.spend, 0))}</td><td>${r.views == null ? '—' : esc(nf(r.views))}</td><td>${r.cpv == null ? '—' : esc(money(r.cpv, 2))}</td>
+      ${hasStreams ? `<td>${r.streams == null ? '<span class="note">…</span>' : esc(nf(r.streams))}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+  </section>`;
+}
+
+// ---------- events ----------
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => {
+  LANG = b.dataset.lang; applyStatic(); if (DATA) render(); else load();
+}));
+const dlg = document.getElementById('method');
+document.getElementById('open-method').addEventListener('click', () => dlg.showModal());
+document.getElementById('close-method').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => DATA && drawCharts(), 120); });
+setInterval(() => { if (document.visibilityState === 'visible') load(); }, REFRESH_MS);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - LAST_OK > REFRESH_MS) load(); });
+
+applyStatic();
+load();
+</script>
+</body>
+</html>

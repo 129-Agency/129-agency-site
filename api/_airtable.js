@@ -87,6 +87,8 @@ export const F = {
     igPosts: 'flde5ufkayvZz8daq',        // Posts Instagram à diffuser (un lien par ligne)
     termsAcceptedAt: 'fld2070ikBKfkopAU', // Conditions acceptées le (dateTime)
     termsVersion: 'fldDRos1wIVZTU124',    // Version conditions
+    reportLink: 'fldGa11yMLpEm3KMC',      // Lien report (url)
+    liveToken: 'fldCuLdYpER0oWZ7N',       // Token live (UUID du lien de suivi client, vide = lien coupé)
   },
   contact: {
     name: 'fldBqZjkgn9SnqBDQ',
@@ -151,6 +153,7 @@ export const FN = {
   campFanlink: '{Fanlink}',
   campMetaIds: '{IDs campagnes Meta}',
   campStatut: '{Statut}',
+  campLiveToken: '{Token live}',
   compteStatut: '{Statut compte}',
   contactEmail: '{Email}',
   compteDomains: '{Domaines email}',
