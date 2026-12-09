@@ -77,8 +77,8 @@ const https = (u) => (/^https:\/\//i.test(String(u || '')) ? String(u) : null);
 // Grandes vignettes si Meta accepte le modificateur, sinon les vignettes standard.
 async function creativesMeta(ids) {
   const one = async (id) => {
-    try { return await graph(id, { fields: 'id,preview_shareable_link,creative.thumbnail_width(600).thumbnail_height(600){thumbnail_url,image_url,title,body}' }); }
-    catch { return graph(id, { fields: 'id,preview_shareable_link,creative{thumbnail_url,image_url,title,body}' }).catch(() => ({ id })); }
+    try { return await graph(id, { fields: 'id,preview_shareable_link,creative.thumbnail_width(600).thumbnail_height(600){thumbnail_url,image_url}' }); }
+    catch { return graph(id, { fields: 'id,preview_shareable_link,creative{thumbnail_url,image_url}' }).catch(() => ({ id })); }
   };
   const rows = await Promise.all(ids.map(one));
   return Object.fromEntries(rows.map((r, i) => [ids[i], r]));
@@ -253,20 +253,12 @@ export default async function handler(req, res) {
     const winners = (ahead.length ? ahead : judgeable.sort((a, b) => b.score - a.score).slice(0, 1)).slice(0, WINNERS);
     step = 'creatives';
     const am = await creativesMeta(winners.map(a => a.id));
-    // Nom affiché : le nom de la pub, sauf un nom de fichier (« v26044gc0000… ») ; alors le
-    // titre ou la 1re ligne du texte de la pub, s'ils différencient les créas ; sinon rien.
-    const fileLike = (n) => !n || /^\S{16,}$/.test(n) || /\.(mp4|mov|jpe?g|png)$/i.test(n);
-    const firstLine = (x) => String(x || '').split('\n').map(l => l.trim()).find(Boolean) || '';
-    const label = Object.fromEntries(winners.map(a => {
-      const c = am[a.id]?.creative || {};
-      return [a.id, fileLike(a.name) ? firstLine(c.title || c.body).slice(0, 90) : a.name];
-    }));
-    const labels = Object.values(label).filter(Boolean);
-    const distinct = new Set(labels).size === labels.length;
+    // Pas de nom de pub côté client : ce sont des noms internes (« Re-Use3 - topPErf4 ») ou des
+    // noms de fichiers (« v26044gc0000… »). La vignette et l'aperçu suffisent. Le JSON est public
+    // (le jeton suffit) : le nom n'y figure pas non plus.
     const creatives = winners.map(a => {
       const m = am[a.id] || {};
       return {
-        name: (distinct || !fileLike(a.name)) ? label[a.id] || '' : '',
         gain: Math.round(a.gain),
         thumbnail: https(m.creative?.image_url || m.creative?.thumbnail_url),
         preview: https(m.preview_shareable_link),
