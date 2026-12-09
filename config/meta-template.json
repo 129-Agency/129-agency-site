@@ -3,12 +3,38 @@
   "objective": "OUTCOME_SALES",
   "optimization_goal": "OFFSITE_CONVERSIONS",
   "conversion_event": "CONTENT_VIEW",
-  "countries": ["US", "CA", "GB", "DE", "FR", "NL", "SE", "FI", "DK", "BE"],
-  "location_types": ["home", "recent"],
-  "device_platforms": ["mobile", "desktop"],
-  "publisher_platforms": ["facebook", "instagram"],
-  "facebook_positions": ["story", "facebook_reels"],
-  "instagram_positions": ["story", "reels"],
+  "countries": [
+    "US",
+    "CA",
+    "GB",
+    "DE",
+    "FR",
+    "NL",
+    "SE",
+    "FI",
+    "DK",
+    "BE"
+  ],
+  "location_types": [
+    "home",
+    "recent"
+  ],
+  "device_platforms": [
+    "mobile",
+    "desktop"
+  ],
+  "publisher_platforms": [
+    "facebook",
+    "instagram"
+  ],
+  "facebook_positions": [
+    "story",
+    "facebook_reels"
+  ],
+  "instagram_positions": [
+    "story",
+    "reels"
+  ],
   "explore": {
     "daily_budget": 50,
     "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
@@ -19,14 +45,17 @@
   "scale": {
     "daily_budget": 100,
     "bid_strategy": "COST_CAP",
-    "cost_cap": 0.20,
+    "cost_cap": 0.2,
     "age_min": 18,
     "age_max": 65,
     "advantage_audience": 1
   },
-  "exclude_custom_audiences": {
-    "_doc": "Audience « Already Converted 60j » par compte pub (ID numérique sans act_). Vide = pas d'exclusion, signalé dans le résultat.",
-    "1079499741779589": null,
-    "110521542482244": null
+  "exclude_converters": {
+    "_doc": "Exclusion des déjà convertis, PAR TITRE (jamais par compte : le pixel est partagé entre clients). Audience créée au lancement : ViewContent du pixel dont content_ids contient le slug du fanlink (ex. 129/montemarco-qui-je-suis), sur retention_days. Appliquée aux ad sets des rôles listés (Explore seulement : en Scale, ceux qui ont déjà cliqué sont ceux qui réécoutent). Exige que le fanlink envoie content_ids = [slug] (ReleasePage.tsx, buildMetadata).",
+    "roles": [
+      "explore"
+    ],
+    "retention_days": 30,
+    "event": "ViewContent"
   }
 }

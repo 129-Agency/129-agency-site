@@ -42,7 +42,7 @@ async function post(objPath, params) {
 
 const minor = (amount) => Math.round(Number(amount) * 100);
 
-function targeting(role, adAccountId) {
+function targeting(role, convertersAudienceId) {
   const r = TEMPLATE[role];
   const t = {
     geo_locations: { countries: TEMPLATE.countries, location_types: TEMPLATE.location_types },
@@ -54,8 +54,9 @@ function targeting(role, adAccountId) {
     instagram_positions: TEMPLATE.instagram_positions,
     targeting_automation: { advantage_audience: r.advantage_audience },
   };
-  const excl = TEMPLATE.exclude_custom_audiences?.[adAccountId];
-  if (excl) t.excluded_custom_audiences = [{ id: excl }];
+  if (convertersAudienceId && (TEMPLATE.exclude_converters?.roles || []).includes(role)) {
+    t.excluded_custom_audiences = [{ id: convertersAudienceId }];
+  }
   return t;
 }
 
@@ -68,7 +69,7 @@ export function templateDefaults() {
 }
 
 // Cree campagne + ad set pour un role (EXPLORE ou SCALE). Renvoie les IDs.
-async function createRole(role, { adAccountId, pixelId, baseName, dailyBudget, costCap }) {
+async function createRole(role, { adAccountId, pixelId, baseName, dailyBudget, costCap, convertersAudienceId }) {
   const r = TEMPLATE[role];
   const label = role.toUpperCase();
   const campaign = await post(`act_${adAccountId}/campaigns`, {
@@ -91,7 +92,7 @@ async function createRole(role, { adAccountId, pixelId, baseName, dailyBudget, c
       destination_type: 'WEBSITE',
       promoted_object: { pixel_id: pixelId, custom_event_type: TEMPLATE.conversion_event },
       bid_amount: r.bid_strategy === 'COST_CAP' ? minor(costCap) : undefined,
-      targeting: targeting(role, adAccountId),
+      targeting: targeting(role, convertersAudienceId),
     });
     return { campaignId: campaign.id, adsetId: adset.id };
   } catch (e) {
@@ -99,13 +100,56 @@ async function createRole(role, { adAccountId, pixelId, baseName, dailyBudget, c
   }
 }
 
-// existing : { explore: campaignId|null, scale: campaignId|null } — on ne recree jamais.
-export async function createCampaigns({ adAccountId, pixelId, artistTitle, key, budgets, existing = {} }) {
-  const out = { explore: null, scale: null, errors: [], notes: [] };
-  if (!TEMPLATE.exclude_custom_audiences?.[adAccountId]) {
-    out.notes.push('Aucune audience « Already Converted 60j » configurée pour ce compte : exclusion non appliquée.');
+// Audience « déjà convertis » d'UN titre : personnes ayant cliqué vers une plateforme depuis ce
+// fanlink (ViewContent dont content_ids contient le slug). Jamais une audience par compte : le
+// pixel est partagé entre les clients, on exclurait les fans d'un autre artiste.
+// Ne bloque jamais la création : en cas d'échec, la campagne part sans exclusion (signalé).
+export async function createConvertersAudience({ adAccountId, pixelId, slug, artistTitle }) {
+  const cfg = TEMPLATE.exclude_converters;
+  if (!cfg || !(cfg.roles || []).length) return { id: null, note: null };
+  if (!slug || !pixelId) return { id: null, note: 'Exclusion des déjà convertis non appliquée : slug ou pixel manquant.' };
+  const days = Number(cfg.retention_days) || 30;
+  const rule = {
+    inclusions: {
+      operator: 'or',
+      rules: [{
+        event_sources: [{ type: 'pixel', id: String(pixelId) }],
+        retention_seconds: days * 86400,
+        filter: {
+          operator: 'and',
+          filters: [
+            { field: 'event', operator: 'eq', value: cfg.event || 'ViewContent' },
+            { field: 'content_ids', operator: 'i_contains', value: String(slug) },
+          ],
+        },
+      }],
+    },
+  };
+  try {
+    const a = await post(`act_${adAccountId}/customaudiences`, {
+      name: `EXCL — Déjà convertis ${days}j — ${artistTitle}`,
+      description: `Clics vers une plateforme depuis fanlinkhub.com/${slug}. Créée par le générateur 129, exclue de : ${cfg.roles.join(', ')}.`,
+      rule,
+      prefill: 1,
+    });
+    return { id: a.id, note: `Audience « déjà convertis ${days}j » ${a.id} créée, exclue de : ${cfg.roles.map(r => r.toUpperCase()).join(', ')}.` };
+  } catch (e) {
+    return { id: null, note: `Exclusion des déjà convertis non appliquée : ${e.message}` };
   }
-  const base = { adAccountId, pixelId, baseName: { artistTitle, key } };
+}
+
+// existing : { explore: campaignId|null, scale: campaignId|null } — on ne recree jamais.
+export async function createCampaigns({ adAccountId, pixelId, artistTitle, key, slug, budgets, existing = {} }) {
+  const out = { explore: null, scale: null, errors: [], notes: [], convertersAudienceId: null };
+  // Audience créée seulement si un rôle à exclure reste à créer.
+  const exclRoles = TEMPLATE.exclude_converters?.roles || [];
+  let convertersAudienceId = null;
+  if (exclRoles.some(r => !existing[r])) {
+    const ca = await createConvertersAudience({ adAccountId, pixelId, slug, artistTitle });
+    convertersAudienceId = out.convertersAudienceId = ca.id;
+    if (ca.note) out.notes.push(ca.note);
+  }
+  const base = { adAccountId, pixelId, baseName: { artistTitle, key }, convertersAudienceId };
   for (const role of ['explore', 'scale']) {
     if (existing[role]) { out[role] = { campaignId: existing[role], skipped: true }; continue; }
     try {

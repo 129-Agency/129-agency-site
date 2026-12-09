@@ -60,7 +60,7 @@ Comptes désactivés par Meta, à ne plus référencer : « 129 Agency Ad Accoun
 Changer de compte pub 129 = modifier les trois fichiers ci-dessous **et** la fiche « 129 » de la table Ad accounts (base Clients, Airtable), que lisent l'onboarding et le Fanlink Generator :
 - `config/sources.json` (Ads Dashboard, rapports clients)
 - `config/on-air.json` (section On air de la home)
-- `config/meta-template.json` (`exclude_custom_audiences`, création des campagnes en pause)
+- `config/meta-template.json` (`exclude_converters` : audience « déjà convertis » par titre créée au lancement et exclue de l'Explore ; création des campagnes en pause)
 
 Le System User du token Vercel doit avoir le compte assigné dans le Business Manager ERA, sinon `/api/health` renvoie une erreur Meta 200/272 sur la source 129.
 
@@ -68,6 +68,7 @@ Le System User du token Vercel doit avoir le compte assigné dans le Business Ma
 
 - **Redirections DSP** = résultats Meta (Website content views) : personnes envoyées de la pub vers le titre sur leur plateforme. Coût par redirection = dépense ÷ redirections.
 - **Créas gagnantes** : classées par *redirections gagnées* = redirections − dépense × (redirections ÷ dépense de la campagne), amorti par dépense ÷ (dépense + 50). Seules les créas au-dessus de la moyenne, ≥ 10 de dépense, et actives tant que la campagne tourne. Aucun nom de pub côté client (noms internes ou de fichiers), ni dans la page ni dans le JSON.
-- **Phases** : Explore / Scale déduits du nom des campagnes Meta. Journal et graphique séparés par phase quand les deux existent ; sinon une note « Phase en cours ». Bandeau « Où en est la campagne » (5 étapes du site, phase en cours en bleu).
+- **Phases** : Explore / Scale déduits du nom des campagnes Meta ; le Scale est aussi déclenché par le statut Airtable « Live — Scale » (rallonge sur la même campagne : décision manuelle et financière). Journal et graphique séparés par phase quand il y a deux campagnes ; sinon une note « Phase en cours ». Bloc « Notre process » (5 étapes du site, étape en cours en bleu, Scale « sur rallonge »).
+- **Langue** : anglais par défaut ; FR via le bouton (mémorisé) ou `?lang=fr`.
 - **Pays** : drapeaux auto-hébergés (`img/flags`, flag-icons, MIT) et pastille de coût face à la moyenne (±5 %).
 - Boutons ⓘ : ouvrent la méthodologie à la section ou à la définition concernée.

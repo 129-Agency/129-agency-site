@@ -113,6 +113,7 @@ export default async function handler(req, res) {
         pixelId: acc.pixelId,
         artistTitle: `${release.artist} - ${release.title}`,
         key,
+        slug,
         budgets,
         existing: metaRoles(cf),
       });

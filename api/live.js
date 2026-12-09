@@ -299,7 +299,9 @@ export default async function handler(req, res) {
     // Phase en cours, pour le bandeau « où en est la campagne » : Scale dès qu'une Scale tourne.
     const hasPh = (l) => byPhase[l] || camps.some(c => phaseOf(c.name) === l);
     const onPh = (l) => camps.some(c => phaseOf(c.name) === l && isOn(c));
-    const phase_now = status === 'ended' ? 'ended' : onPh('Scale') ? 'Scale'
+    // Le Scale est une décision manuelle et financière (rallonge, souvent sur la même campagne) :
+    // le statut Airtable « Live — Scale » fait foi, en plus d'une campagne SCALE qui tourne.
+    const phase_now = status === 'ended' ? 'ended' : (onPh('Scale') || /scale/i.test(airStatus)) ? 'Scale'
       : (onPh('Explore') || hasPh('Explore')) ? (hasPh('Scale') && !onPh('Explore') ? 'Scale' : 'Explore') : null;
 
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
