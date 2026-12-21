@@ -21,6 +21,21 @@ import { graph, extractResults, primaryResult } from './_meta.js';
 import { T, F, FN, find, get, q, metaIdList, slugify } from './_airtable.js';
 import { streamsFor } from './_streams.js';
 
+// Comptes que le token System User ne lit pas (CR2 et ERA ne sont pas partagés au BM 129) :
+// second essai avec le token de lecture de la vitrine (META_ONAIR_TOKEN, scope ads_read, voir
+// on-air.js). Sans lui, tous les liens CR2 et ERA répondaient meta_10 (constaté le 21/12/2026).
+// Il expire (60 jours max) : le vrai remède est de partager ces deux comptes au System User.
+const DENIED = new Set([10, 200, 272, 273]);   // codes Meta « pas de permission »
+async function graphAny(path, params) {
+  try { return { data: await graph(path, params), token: null }; }
+  catch (e) {
+    const perso = process.env.META_ONAIR_TOKEN;
+    if (!perso || !DENIED.has(e.metaCode)) throw e;
+    // L'erreur du second essai est la plus utile : 190 = token de la vitrine expiré.
+    return { data: await graph(path, params, perso), token: perso };
+  }
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const METRICS = 'spend,impressions,reach,frequency,cpm,inline_link_clicks,actions';
 const WINNERS = 4;
@@ -75,10 +90,11 @@ function artworkOf(fields) {
 const https = (u) => (/^https:\/\//i.test(String(u || '')) ? String(u) : null);
 
 // Grandes vignettes si Meta accepte le modificateur, sinon les vignettes standard.
-async function creativesMeta(ids) {
+async function creativesMeta(ids, tokenOf) {
   const one = async (id) => {
-    try { return await graph(id, { fields: 'id,preview_shareable_link,creative.thumbnail_width(600).thumbnail_height(600){thumbnail_url,image_url}' }); }
-    catch { return graph(id, { fields: 'id,preview_shareable_link,creative{thumbnail_url,image_url}' }).catch(() => ({ id })); }
+    const tok = tokenOf(id);
+    try { return await graph(id, { fields: 'id,preview_shareable_link,creative.thumbnail_width(600).thumbnail_height(600){thumbnail_url,image_url}' }, tok); }
+    catch { return graph(id, { fields: 'id,preview_shareable_link,creative{thumbnail_url,image_url}' }, tok).catch(() => ({ id })); }
   };
   const rows = await Promise.all(ids.map(one));
   return Object.fromEntries(rows.map((r, i) => [ids[i], r]));
@@ -133,8 +149,12 @@ export default async function handler(req, res) {
 
     step = 'campaigns';
     // Une lecture par campagne (comme /api/report) : un ID mort n'empêche pas les autres.
+    // Token qui lit chaque compte : null = System User. Reste côté serveur, jamais dans la réponse.
+    const tokens = new Map();
     const metas = await Promise.all(ids.map(id =>
-      graph(id, { fields: 'id,name,account_id,status,effective_status,start_time,stop_time' }).catch(e => ({ _err: e }))));
+      graphAny(id, { fields: 'id,name,account_id,status,effective_status,start_time,stop_time' })
+        .then(({ data, token }) => { tokens.set(String(data.account_id), token); return data; })
+        .catch(e => ({ _err: e }))));
     const found = metas.filter(c => !c._err);
     if (!found.length) throw metas.find(c => c._err)?._err || new Error(`aucune campagne lisible : ${ids.join(',')}`);
 
@@ -145,10 +165,10 @@ export default async function handler(req, res) {
       .filter(a => found.some(c => String(c.account_id) === a));
     const accs = await Promise.all(accIds.map(a =>
       // Compte désactivé ou en revue : on continue sans ses réglages plutôt que d'échouer.
-      graph(`act_${a}`, { fields: 'currency,timezone_name' }).catch(() => ({}))));
+      graph(`act_${a}`, { fields: 'currency,timezone_name' }, tokens.get(a)).catch(() => ({}))));
     const currency = accs.find(a => a.currency)?.currency || String(cf[F.campagne.currency] || '');
     // Jamais d'additions entre devises : un compte dans une autre devise est laissé de côté.
-    const groups = accIds.map((a, i) => ({ act: `act_${a}`, acc: accs[i], camps: found.filter(c => String(c.account_id) === a) }))
+    const groups = accIds.map((a, i) => ({ act: `act_${a}`, token: tokens.get(a), acc: accs[i], camps: found.filter(c => String(c.account_id) === a) }))
       .filter(g => !g.acc.currency || g.acc.currency === currency);
     const camps = groups.flatMap(g => g.camps);
     const campIds = camps.map(c => c.id);
@@ -166,16 +186,16 @@ export default async function handler(req, res) {
         filtering: JSON.stringify([{ field: 'campaign.id', operator: 'IN', value: g.camps.map(c => c.id) }]),
       };
       const [totals, daily, countries, ads, perCampaign, adStatus] = await Promise.all([
-        graph(`${g.act}/insights`, { ...scope, fields: METRICS }),
+        graph(`${g.act}/insights`, { ...scope, fields: METRICS }, g.token),
         // Jour par jour ET par campagne : sert au total du jour et à la part Explore / Scale.
-        graph(`${g.act}/insights`, { ...scope, level: 'campaign', fields: `campaign_id,${METRICS},date_start`, time_increment: '1', limit: '500' }),
-        graph(`${g.act}/insights`, { ...scope, fields: METRICS, breakdowns: 'country', limit: '250' }),
-        graph(`${g.act}/insights`, { ...scope, level: 'ad', fields: `ad_id,ad_name,${METRICS}`, limit: '500' }),
-        graph(`${g.act}/insights`, { ...scope, level: 'campaign', fields: `campaign_id,${METRICS}`, limit: '50' }),
+        graph(`${g.act}/insights`, { ...scope, level: 'campaign', fields: `campaign_id,${METRICS},date_start`, time_increment: '1', limit: '500' }, g.token),
+        graph(`${g.act}/insights`, { ...scope, fields: METRICS, breakdowns: 'country', limit: '250' }, g.token),
+        graph(`${g.act}/insights`, { ...scope, level: 'ad', fields: `ad_id,ad_name,${METRICS}`, limit: '500' }, g.token),
+        graph(`${g.act}/insights`, { ...scope, level: 'campaign', fields: `campaign_id,${METRICS}`, limit: '50' }, g.token),
         // Statut des pubs : une créa coupée ne s'affiche pas en gagnante tant que la campagne tourne.
-        graph(`${g.act}/ads`, { filtering: scope.filtering, fields: 'id,effective_status', limit: '500' }).catch(() => null),
+        graph(`${g.act}/ads`, { filtering: scope.filtering, fields: 'id,effective_status', limit: '500' }, g.token).catch(() => null),
       ]);
-      return { totals: totals.data || [], daily: daily.data || [], countries: countries.data || [], ads: ads.data || [],
+      return { token: g.token, totals: totals.data || [], daily: daily.data || [], countries: countries.data || [], ads: ads.data || [],
         perCampaign: perCampaign.data || [], adStatus: adStatus ? adStatus.data || [] : null };
     };
     const [pulls, streams] = await Promise.all([
@@ -252,7 +272,8 @@ export default async function handler(req, res) {
     const ahead = judgeable.filter(a => a.score > 0).sort((a, b) => b.score - a.score);
     const winners = (ahead.length ? ahead : judgeable.sort((a, b) => b.score - a.score).slice(0, 1)).slice(0, WINNERS);
     step = 'creatives';
-    const am = await creativesMeta(winners.map(a => a.id));
+    const adToken = new Map(P.flatMap(p => p.ads.map(r => [r.ad_id, p.token])));
+    const am = await creativesMeta(winners.map(a => a.id), id => adToken.get(id));
     // Pas de nom de pub côté client : ce sont des noms internes (« Re-Use3 - topPErf4 ») ou des
     // noms de fichiers (« v26044gc0000… »). La vignette et l'aperçu suffisent. Le JSON est public
     // (le jeton suffit) : le nom n'y figure pas non plus.
