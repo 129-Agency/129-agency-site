@@ -55,13 +55,17 @@ export async function notifySubmission({ campaignId, uploaded = [] }) {
 
     const name = val(cf[F.campagne.name]) || `${val(cf[F.campagne.artist])} - ${val(cf[F.campagne.trackName])}`;
     const recognized = Boolean(compte);
+    // Compte créé ou retrouvé par le formulaire (api/_crm.js) : marqueurs écrits dans les Notes de la campagne.
+    const notesTxt = val(cf[F.campagne.notes]);
+    const autoCompte = /Nouveau compte créé automatiquement/.test(notesTxt) ? 'nouveau compte créé'
+      : /Rattaché au compte existant .* d'après la société déclarée/.test(notesTxt) ? 'rattaché par le nom de société' : '';
     const airtableUrl = `https://airtable.com/${BASE_ID}/${T.campagnes}/${campaign.id}`;
     const declared = val(cf[F.campagne.declaredIdentity]);
     const replyTo = (declared.match(/[^\s@—]+@[^\s@—]+\.[^\s—]+/) || [])[0] || '';
 
     const sections = [
       ['Client', [
-        ['Compte', recognized ? val(kf[F.compte.name]) : '⚠ Non reconnu — à rattacher à un Compte avant de lancer'],
+        ['Compte', recognized ? `${val(kf[F.compte.name])}${autoCompte ? ` (${autoCompte} — à vérifier)` : ''}` : '⚠ Non reconnu — à rattacher à un Compte avant de lancer'],
         ['Contexte', val(cf[F.campagne.context])],
         ['Identité déclarée', declared],
       ]],
@@ -109,7 +113,7 @@ export async function notifySubmission({ campaignId, uploaded = [] }) {
     ];
 
     const failed = uploaded.filter(f => !f.ok).length;
-    const flags = [!recognized && 'client non reconnu', failed && `${failed} fichier(s) en échec`].filter(Boolean);
+    const flags = [!recognized && 'client non reconnu', autoCompte, failed && `${failed} fichier(s) en échec`].filter(Boolean);
     const subject = `New submission — ${name}${flags.length ? ` [${flags.join(', ')}]` : ''}`;
 
     const cell = (v) => esc(v).replace(/\n/g, '<br>');
