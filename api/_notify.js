@@ -1,11 +1,11 @@
-// Mail interne « New submission » envoyé à Antoine et Sacha à chaque formulaire d'onboarding clôturé.
+// Mail interne « New submission » envoyé à Antoine à chaque formulaire d'onboarding clôturé.
 //
 // Transport : l'application web Apps Script « 129 Onboarding Drive » (action « mail », MailApp),
 // déjà déployée pour Drive : pas de nouveau service ni de clé à gérer.
 //
 // Env vars Vercel :
 //   NOTIFY_EMAILS - optionnel, destinataires séparés par des virgules
-//                   (défaut : antoine@129agency.com, sacha@129agency.com).
+//                   (défaut : antoine@129agency.com ; Sacha retiré le 30/12/2026, sortie de 129).
 //   GOOGLE_APPS_SCRIPT_URL / GOOGLE_APPS_SCRIPT_SECRET - les mêmes que pour Drive.
 //
 // Le contenu vient des fiches Airtable relues après écriture : le mail montre ce qui a
@@ -13,7 +13,7 @@
 
 import { BASE_ID, T, F, get } from './_airtable.js';
 
-const DEFAULT_TO = ['antoine@129agency.com', 'sacha@129agency.com'];
+const DEFAULT_TO = ['antoine@129agency.com'];
 const SITE = () => (process.env.PUBLIC_FORM_BASE || 'https://129agency.com/onboarding').replace(/\/onboarding\/?$/, '');
 
 export function notifyConfigured() {

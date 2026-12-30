@@ -620,7 +620,7 @@
         <p class="sub">Check it over, then send it to the team.</p>
         <div class="review" id="review"></div>
         <p class="err" id="err-send" role="alert" style="margin-top:16px"></p>
-        <p class="legal">By submitting this form, you agree to our <a href="/terms" target="_blank" rel="noopener">terms</a>.</p>
+        <p class="legal">By submitting this form, you agree to our <a href="/terms" target="_blank" rel="noopener">terms</a>. We may also send you our newsletter (case studies, new releases): you can unsubscribe in one click. <a href="/terms#law" target="_blank" rel="noopener">How we use your details</a>.</p>
       </section>
 
       <!-- Envoi -->
@@ -685,7 +685,7 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const CHUNK = 4 * 1024 * 1024;              // multiple de 256 Ko, sous la limite Vercel (4,5 Mo)
 const MAX_FILES = 40, MAX_FILE = 5 * 1024 ** 3;
 const DRAFT_KEY = '129-onboarding-draft-v3', EMAIL_KEY = '129-onboarding-email';
-const TERMS = 'v1.1';                       // version de /terms affichée au moment de l'envoi
+const TERMS = 'v1.2';                       // version de /terms affichée au moment de l'envoi
 const params = new URLSearchParams(location.search);
 const K = params.get('k') || '';
 
